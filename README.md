@@ -56,6 +56,15 @@ Logik in `app/templates/Includes/ViewTransitionScript.ss`, Animationen in `app/c
 - Übersicht: Filter nach Status, Kategorie und beteiligtem Mitglied sowie Suche (alles in der URL, z. B. `?status=upcoming&kategorie=musikvideo&mitglied=muchowmedia&suche=konzert`). Filterwechsel als View Transition, die Suche schaltet beim Tippen direkt um. Durchsucht werden Titel, Untertitel, Kunde, Ort, Datum, Kategorien, Beteiligte und der Anfang der Beschreibung (`Project::getSearchText`). Masonry: `js/modules/masonry.js` (auch für Galerie und „Weitere Projekte“).
 - Beispiel-Einträge mit Platzhalterbildern: `ddev exec sake tasks:setup-areas --demo-projects` (nur wenn ein Portfolio noch leer ist).
 
+### Datenpflege mit Claude (MCP-Server)
+
+`POST /_mcp` ist ein MCP-Server (`app/src/Mcp/`), mit dem Claude Inhalte von anderen Websites übernehmen kann – z. B. „Übernimm die Projekte von muchowmedia.de ins Collective-Portfolio“.
+
+- Werkzeuge: `get_overview`, `read_webpage` (Text, Bilder in voller Größe, Videos, strukturierte Daten, Links), `list_projects`, `get_project`, `save_project`, `save_team_member`, `save_collective_member`.
+- Portfolio-Einträge werden als **Entwurf** gespeichert und erst mit `publish: true` veröffentlicht. Bilder lädt der Server selbst per URL (gleiche Bilder werden wiederverwendet), fehlende Kategorien und externe Beteiligte werden angelegt, doppelte Einträge abgelehnt. Gelöscht wird nichts.
+- Zugriff nur mit Token: Administratoren erzeugen ihn im CMS unter **Claude-Zugang** (`App\Admin\McpAdmin`; wird einmal angezeigt, gespeichert wird nur der Hash, ein neuer ersetzt den alten, „Token widerrufen“ sperrt den Zugang). Zusätzlich gilt ein `CL_MCP_TOKEN` aus der `.env` (praktisch lokal). Ohne beides antwortet `/_mcp` mit 404. Abgerufen werden nur öffentliche http(s)-Adressen.
+- In Claude Code einrichten: Den fertigen Befehl zeigt „Claude-Zugang“ nach dem Erzeugen an (`claude mcp add --transport http --scope local creative-lighthouse <Adresse>/_mcp --header "Authorization: Bearer <Token>"`). Der Token bleibt in der persönlichen Konfiguration, nicht im Repo.
+
 ## Deployment
 Jeder Push auf `main` wird per GitHub Action (`.github/workflows/deploy.yml`) auf den Server gespielt:
 Frontend bauen → per rsync hochladen → `composer install --no-dev` → `sake dev/build flush=all`.

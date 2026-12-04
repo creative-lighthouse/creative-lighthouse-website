@@ -16,6 +16,9 @@ use SilverStripe\Forms\FieldList;
  *
  * @property \SilverStripe\SiteConfig\SiteConfig|\App\Extensions\SiteConfigExtension $owner
  * @property bool $NoIndex
+ * @property ?string $McpTokenHash
+ * @property ?string $McpTokenCreated
+ * @property ?string $McpTokenCreatedBy
  * @extends \Extension<\SilverStripe\SiteConfig\SiteConfig>
  */
 class SiteConfigExtension extends Extension
@@ -23,10 +26,15 @@ class SiteConfigExtension extends Extension
     private static $db = [
         // Boolean(1): auch die bestehende Einstellung startet beim Anlegen der Spalte mit „an“
         'NoIndex' => 'Boolean(1)',
+        // Zugang für Claude (MCP-Server /_mcp): nur der SHA-256-Hash des Tokens, erzeugt unter „Claude-Zugang“
+        'McpTokenHash' => 'Varchar(64)',
+        'McpTokenCreated' => 'Datetime',
+        'McpTokenCreatedBy' => 'Varchar(255)',
     ];
 
     protected function updateCMSFields(FieldList $fields): void
     {
+        $fields->removeByName(['McpTokenHash', 'McpTokenCreated', 'McpTokenCreatedBy']);
         $fields->addFieldToTab('Root.Main', CheckboxField::create('NoIndex', 'Vor Suchmaschinen verbergen (Beta)')
             ->setDescription('Solange angehakt, werden die Seiten nicht in Google & Co. aufgenommen. '
                 . 'Zum offiziellen Start den Haken entfernen.'));
