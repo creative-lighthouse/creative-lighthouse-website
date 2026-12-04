@@ -21,12 +21,12 @@
 
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="{$Title} - {$SiteConfig.Title}" />
-        <meta name="twitter:image" content="app/client/images/SocialImage.png" />
+        <meta name="twitter:image" content="<% if $OgImage %>$OgImage<% else %>app/client/images/SocialImage.png<% end_if %>" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="{$Title} - {$SiteConfig.Title}" />
         <meta property="og:site_name" content="{$SiteConfig.Title}" />
-        <meta property="og:url" content="{$AbsoluteLink}" />
-        <meta property="og:image" content="app/client/images/SocialImage.png" />
+        <meta property="og:url" content="<% if $OgURL %>$OgURL<% else %>$AbsoluteLink<% end_if %>" />
+        <meta property="og:image" content="<% if $OgImage %>$OgImage<% else %>app/client/images/SocialImage.png<% end_if %>" />
 
         <link rel="icon" href="favicon.ico" sizes="any" />
         <link rel="icon" type="image/svg+xml" href="_resources/app/client/icons/cl_logo.svg" />

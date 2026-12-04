@@ -2,24 +2,22 @@
 
 // Fest am oberen Rand; beim Scrollen wird nur die Höhe kleiner. Der Platz darunter kommt aus base.scss (body padding-top),
 // damit sich der Inhalt beim Verkleinern nicht verschiebt.
+//
+// Die Verkleinerung folgt direkt der Scrollposition: --header-p läuft über die ersten Pixel von 0 (oben) bis 1
+// (kompakt) und wird von js/modules/header.js gesetzt. Keine eigene Transition – so reagiert die Leiste sofort
+// und gleichmäßig statt an einer Schwelle mit Verzögerung umzuspringen.
 .header {
+    --header-p: 0;
+    --header-compact: 76px;
+
     position: fixed;
     inset: 0 0 auto;
     z-index: 100;
-    height: var(--header-height);
-    background: color-mix(in srgb, var(--c-bg) 0%, transparent);
-    transition:
-        height 0.5s var(--ease-out),
-        background-color 0.5s var(--ease-out),
-        box-shadow 0.5s var(--ease-out);
+    height: calc(var(--header-height) - (var(--header-height) - var(--header-compact)) * var(--header-p));
+    background: color-mix(in srgb, var(--c-bg) calc(82% * var(--header-p)), transparent);
+    backdrop-filter: blur(calc(18px * var(--header-p))) saturate(calc(1 + 0.4 * var(--header-p)));
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--c-line) calc(100% * var(--header-p)), transparent);
     view-transition-name: site-header;
-
-    &.is-scrolled {
-        height: 76px;
-        background: color-mix(in srgb, var(--c-bg) 82%, transparent);
-        backdrop-filter: blur(18px) saturate(1.4);
-        box-shadow: 0 1px 0 var(--c-line);
-    }
 }
 
 .header_inner {
@@ -35,11 +33,9 @@
 .header_brand {
     display: flex;
     align-items: center;
-    height: 64px;
+    height: calc(64px - 16px * var(--header-p));
     margin-right: auto;
-    transition: height 0.5s var(--ease-out), opacity 0.3s;
-
-    .is-scrolled & { height: 48px; }
+    transition: opacity 0.3s;
 
     &:hover { opacity: 0.85; }
 

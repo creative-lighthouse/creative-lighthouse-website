@@ -38,7 +38,23 @@ Logik in `app/templates/Includes/ViewTransitionScript.ss`, Animationen in `app/c
 
 - Menüleiste, Logo, Umschalter und der aktive Menü-Unterstrich bleiben stehen bzw. gleiten an ihre neue Position, der Inhalt gleitet hinein (zurück: umgekehrt).
 - Bereichswechsel über den Umschalter: Kreis aus dem Klickpunkt, Logo morpht (Strahlen ↔ Kreise).
-- „Karte wird zur Seite“: `data-vt-morph` an eine Karte, die einen Link enthält (oder selbst ein Link ist), `data-vt-morph-target` an das Element der Zielseite (der erste Hero hat es schon). Funktioniert vor und zurück. Genutzt von den Portalen der Landingpage und Teaser-Karten mit Button, gedacht auch fürs Portfolio.
+- „Karte wird zur Seite“: `data-vt-morph` an eine Karte, die einen Link enthält (oder selbst ein Link ist), `data-vt-morph-target` an das Element der Zielseite (der erste Hero hat es schon). Funktioniert vor und zurück. Genutzt von den Portalen der Landingpage, Teaser-Karten mit Button und dem Portfolio (Kachelbild → großes Projektbild).
+
+### Portfolio
+
+```
+/verein/projekte                         ProjectsPage – Blöcke (Hero) + Masonry mit Filtern
+/verein/projekte/ottos-halloweenhaus     Projekt (App\Models\Project), ProjectsPageController::show
+```
+
+- Einträge pflegen: Seite „Projekte“ des Bereichs → Tab **Portfolio**. Pflicht: Titel, Beschreibung, Titelbild. Jeder Eintrag wird einzeln veröffentlicht.
+- Felder (angelehnt an MuchowMedia und Music and Light Ahrensburg): Untertitel, Status, Datum/Uhrzeit (Beginn/Ende) oder Zeitraum als Text, Kunde/Veranstalter/Partner mit Website, Ort, Kategorien, Galerie, Video (YouTube/Vimeo, lädt erst nach Klick), Links, „Hervorheben“ (doppelt breite Kachel).
+- Status: „Geplant“ wird am Termin automatisch „Läuft gerade“ und danach „Abgeschlossen“ (`Project::getEffectiveStatus`, kein Cronjob nötig).
+- Slugs werden aus dem Titel erzeugt (ä → ae, & → und), sind pro Übersicht eindeutig und im CMS änderbar.
+- Beteiligte: **Mitglieder des Kollektivs** (Firmen mit Logo, öffentlich als „Umgesetzt von“, nur im Collective auswählbar), **Teammitglieder** (derzeit nur intern; Vor-/Nachname, eigene Rolle je Bereich, mehrere Firmen im Kollektiv, Einstellung „öffentlich als ganzer Name / nur Vorname / kein Name“ → `TeamMember::getPublicName`), **externe Beteiligte**. Gepflegt unter „Kollektiv & Team“ bzw. „Portfolio“ (Kategorien) in der linken CMS-Leiste.
+- Logos auf den Vorschaubildern: Mitglieder des Kollektivs unten rechts in Weiß (Feld „Logo in Weiß“, sonst wird das normale Logo per CSS weiß gefärbt), optionales Projektlogo unten links.
+- Übersicht: Filter nach Status, Kategorie und beteiligtem Mitglied sowie Suche (alles in der URL, z. B. `?status=upcoming&kategorie=musikvideo&mitglied=muchowmedia&suche=konzert`). Filterwechsel als View Transition, die Suche schaltet beim Tippen direkt um. Durchsucht werden Titel, Untertitel, Kunde, Ort, Datum, Kategorien, Beteiligte und der Anfang der Beschreibung (`Project::getSearchText`). Masonry: `js/modules/masonry.js` (auch für Galerie und „Weitere Projekte“).
+- Beispiel-Einträge mit Platzhalterbildern: `ddev exec sake tasks:setup-areas --demo-projects` (nur wenn ein Portfolio noch leer ist).
 
 ## Build
 Run `yarn build` to build the project. The build artifacts will be stored in the `dist/` directory.
@@ -52,6 +68,7 @@ Run `yarn build` to build the project. The build artifacts will be stored in the
 - [dnadesign/silverstripe-elemental](https://github.com/silverstripe/silverstripe-elemental)
 - [silverstripe/linkfield](https://github.com/silverstripe/silverstripe-linkfield)
 - [symbiote/silverstripe-gridfieldextensions](https://github.com/symbiote/silverstripe-gridfieldextensions)
+- [silverstripe/display-logic](https://github.com/silverstripe/silverstripe-display-logic) – CMS-Felder abhängig von anderen ein-/ausblenden (`->displayIf('Feld')->isChecked()->end()`). Ergänzung für Datums-/Zeitfelder: `app/client/admin/display-logic-dates.js`
 - [atwx/silverstripe-vitehelper](https://github.com/atwx/silverstripe-vitehelper)
 - [atwx/silverstripe-projectinfo](https://github.com/atwx/silverstripe-projectinfo)
 - [stevenpaw/silverstripe-cms-backend-theme](https://github.com/StevenPaw/silverstripe-cms-backend-theme) – CMS theme, configured in `app/_config/cmstheme.yml`

@@ -18,7 +18,8 @@
         "atwx/silverstripe-vitehelper": "^1.6",
         "atwx/silverstripe-projectinfo": "dev-main",
         "stevenpaw/silverstripe-cms-backend-theme": "^6.2",
-        "stevenpaw/stevens-silverstripe-icons": "dev-main"
+        "stevenpaw/stevens-silverstripe-icons": "dev-main",
+        "silverstripe/display-logic": "^4.0"
     },
     "require-dev": {
         "silverleague/ideannotator": "^4.0",
@@ -35,6 +36,7 @@
     },
     "extra": {
         "expose": [
+            "app/client/admin",
             "app/client/dist",
             "app/client/icons",
             "app/client/images"

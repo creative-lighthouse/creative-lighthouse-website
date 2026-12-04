@@ -1,0 +1,44 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Masonry-Raster (js/modules/masonry.js)
+// Feine Zeilen (4px) – jeder Eintrag spannt so viele, wie er hoch ist. Abstand nach unten über
+// padding-bottom, damit die Rechnung im JS exakt aufgeht (row-gap bleibt 0).
+// Aufbau: .masonry > Eintrag > Inhalt
+// ---------------------------------------------------------------------------
+
+.masonry {
+    --masonry-cols: 1;
+    --masonry-gap: clamp(16px, 2.2vw, 28px);
+
+    display: grid;
+    grid-template-columns: repeat(var(--masonry-cols), minmax(0, 1fr));
+    grid-auto-rows: 4px;
+    grid-auto-flow: row dense;
+    column-gap: var(--masonry-gap);
+    align-items: start;
+
+    > * {
+        padding-bottom: var(--masonry-gap);
+        min-width: 0;
+    }
+
+    > [hidden] { display: none; }
+
+    @include media(medium) { --masonry-cols: 2; }
+    @include media(desktop) { --masonry-cols: 3; }
+}
+
+// Ohne JS (oder bis es läuft): einfache Zeilen statt überlappender 4px-Reihen
+.masonry:not(.is-ready) {
+    grid-auto-rows: auto;
+}
+
+// Einträge werden beim Scrollen eingeblendet (masonry.js)
+.js .masonry > * {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js .masonry > * { opacity: 1; }
+}

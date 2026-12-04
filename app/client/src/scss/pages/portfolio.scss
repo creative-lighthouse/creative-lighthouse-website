@@ -1,0 +1,450 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Portfolio-Übersicht (App/Pages/Layout/ProjectsPage.ss, Includes/ProjectCard.ss)
+// ---------------------------------------------------------------------------
+
+.portfolio {
+    padding-block: clamp(32px, 5vw, 64px) var(--section-space);
+}
+
+// --- Filter ---
+.portfolio_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+    margin-bottom: clamp(28px, 4vw, 48px);
+}
+
+// Erste Zeile: Status links, Suche rechts (schmal: untereinander)
+.portfolio_top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    width: 100%;
+}
+
+.portfolio_search {
+    position: relative;
+    flex: 1 1 260px;
+    max-width: 380px;
+    margin-left: auto;
+
+    @include media(max-smartphone) {
+        max-width: none;
+        margin-left: 0;
+    }
+
+    svg {
+        position: absolute;
+        top: 50%;
+        left: 16px;
+        width: 18px;
+        height: 18px;
+        color: var(--c-ink-soft);
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+
+    input {
+        width: 100%;
+        padding: 12px 18px 12px 44px;
+        border: 1px solid var(--c-line);
+        border-radius: var(--radius-pill);
+        background: var(--c-bg);
+        font: inherit;
+        font-size: 0.95rem;
+        color: var(--c-ink);
+        transition: border-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+
+        &::placeholder { color: var(--c-ink-soft); }
+
+        &:hover { border-color: color-mix(in srgb, var(--c-ink) 35%, transparent); }
+
+        &:focus {
+            outline: none;
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent);
+        }
+    }
+}
+
+// Status als Segment-Schalter (wie der Bereichs-Umschalter)
+.portfolio_status {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--c-muted);
+    // Schmale Bildschirme: wischen statt umbrechen
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+}
+
+.portfolio_seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 9px 18px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--c-ink);
+    cursor: pointer;
+    transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
+
+    @include media(max-smartphone) { padding: 8px 14px; }
+
+    &:hover:not(.is-active) { background: color-mix(in srgb, var(--c-ink) 7%, transparent); }
+
+    &.is-active {
+        background: var(--c-ink);
+        color: var(--c-white);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+}
+
+.portfolio_count {
+    min-width: 1.6em;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    font-size: 0.75rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.portfolio_cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+}
+
+// Mitglieder-Filter: Chips mit kleinem Logo
+.chip--logo {
+    padding-block: 5px;
+    padding-left: 8px;
+
+    img {
+        display: block;
+        width: auto;
+        max-width: 48px;
+        height: 26px;
+        object-fit: contain;
+    }
+}
+
+.portfolio_empty,
+.portfolio_none {
+    padding: clamp(32px, 6vw, 72px) 0;
+    text-align: center;
+    color: var(--c-ink-soft);
+
+    p { margin-bottom: 1em; }
+}
+
+// --- Kachel ---
+.project-card_inner {
+    position: relative;
+}
+
+.project-card_media {
+    position: relative;
+    // über dem gestreckten Titel-Link (gleiches Ziel) – sonst reagieren die Logos nicht auf Hover
+    z-index: 1;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-m);
+    background: var(--brand-gradient);
+    // Safari: abgerundete Ecken beim Skalieren des Bildes halten
+    isolation: isolate;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        transition: transform 0.9s var(--ease-out), filter 0.9s var(--ease-out);
+    }
+
+    // Leichter Verlauf, damit die Plakette lesbar bleibt
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28), transparent 35%);
+        pointer-events: none;
+    }
+}
+
+// Projektlogo unten links (für helle/weiße Logos), mit Verlauf von unten
+.project-card_logo {
+    position: absolute;
+    z-index: 1;
+    left: 16px;
+    bottom: 14px;
+    pointer-events: none;
+
+    img {
+        width: auto;
+        max-width: 110px;
+        max-height: 72px;
+        filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+    }
+
+    .project-card--featured & img {
+        max-width: 150px;
+        max-height: 96px;
+    }
+}
+
+.project-card:hover .project-card_logo img {
+    transform: none;
+}
+
+// Logos der beteiligten Mitglieder des Kollektivs unten rechts, komplett weiß und überall gleich groß.
+// Beim Überfahren erscheint der Name.
+.project-card_members {
+    position: absolute;
+    z-index: 1;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    img {
+        display: block;
+        // Breite kommt aus CollectiveMember::getImageLogoWidth (gleiche Fläche für alle Logos)
+        height: auto;
+        filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.4));
+        transition: opacity 0.25s var(--ease-out);
+    }
+
+    // Normales Logo ohne weiße Fassung: per Filter weiß einfärben
+    img.is-tinted {
+        filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.4));
+    }
+}
+
+.project-card_member {
+    position: relative;
+
+    // Name als kleines Schild über dem Logo
+    &::after {
+        content: attr(data-name);
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 8px);
+        padding: 5px 10px;
+        border-radius: var(--radius-pill);
+        background: rgba(21, 21, 21, 0.75);
+        backdrop-filter: blur(10px);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        color: var(--c-white);
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
+        pointer-events: none;
+    }
+
+    &:hover::after {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.project-card:hover .project-card_members img {
+    transform: none;
+}
+
+.project-card_media:has(.project-card_logo, .project-card_members)::after {
+    background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.28), transparent 35%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 45%);
+}
+
+.project-card:hover .project-card_media img {
+    transform: scale(1.045);
+}
+
+.project-card_status {
+    position: absolute;
+    z-index: 1;
+    top: 14px;
+    left: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(21, 21, 21, 0.55);
+    backdrop-filter: blur(10px);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--c-white);
+
+    .project-card--upcoming & { background: var(--brand); }
+
+    // Laufend: pulsierender Punkt
+    .project-card--ongoing &::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--brand-from);
+        box-shadow: 0 0 0 0 var(--brand-from);
+
+        @include motion-safe {
+            animation: project-pulse 2s ease-out infinite;
+        }
+    }
+}
+
+@keyframes project-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-from) 70%, transparent); }
+    100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+// Kalenderblatt für anstehende Termine
+.project-card_cal {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 56px;
+    padding: 6px 8px 7px;
+    border-radius: var(--radius-s);
+    background: var(--c-surface);
+    box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.35);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--brand);
+
+    b {
+        font-family: var(--font-brand);
+        font-size: 1.6rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        color: var(--c-ink);
+    }
+}
+
+.project-card_body {
+    padding: 16px 4px 0;
+}
+
+.project-card_meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6em;
+    margin: 0 0 0.4em;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    color: var(--c-ink-soft);
+
+    span + span::before {
+        content: "·";
+        margin-right: 0.6em;
+    }
+}
+
+.project-card_title {
+    margin: 0 0 0.3em;
+    font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+    line-height: 1.15;
+
+    a {
+        background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+        transition: background-size 0.5s var(--ease-out);
+
+        // Ganze Kachel klickbar
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: var(--radius-m);
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after { outline: 2px solid var(--brand); outline-offset: 4px; }
+        }
+    }
+
+    .project-card:hover & a { background-size: 100% 2px; }
+}
+
+.project-card_sub {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--c-ink-soft);
+}
+
+// Hervorgehoben: doppelt breit, größerer Titel
+.project-card--featured {
+    @include media(medium) {
+        grid-column: span 2;
+
+        .project-card_title { font-size: clamp(1.5rem, 2.4vw, 2.1rem); }
+    }
+}
+
+// --- Filterwechsel als View Transition (js/modules/portfolio.js) ---
+// Die Seite selbst bleibt stehen, nur die Kacheln bewegen sich
+html[data-vt="filter"] {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+        animation: none;
+    }
+
+    .main { view-transition-name: none; }
+}
+
+::view-transition-group(*.project-card) {
+    animation-duration: 0.6s;
+    animation-timing-function: $ease-out;
+}
+
+// Neue Kacheln wachsen herein, wegfallende schrumpfen heraus
+::view-transition-new(*.project-card):only-child {
+    animation: portfolio-card-in 0.5s $ease-out 0.1s both;
+}
+
+::view-transition-old(*.project-card):only-child {
+    animation: portfolio-card-out 0.3s ease both;
+}
+
+@keyframes portfolio-card-in {
+    from { opacity: 0; scale: 0.9; }
+}
+
+@keyframes portfolio-card-out {
+    to { opacity: 0; scale: 0.9; }
+}

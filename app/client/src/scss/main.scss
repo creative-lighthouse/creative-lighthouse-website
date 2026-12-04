@@ -12,6 +12,8 @@
 @use "components/switch";
 @use "components/motif";
 @use "components/scene";
+@use "components/chip";
+@use "components/masonry";
 
 @use "layout/header";
 @use "layout/brand-logo";
@@ -19,6 +21,8 @@
 
 @use "pages/landing";
 @use "pages/legal";
+@use "pages/portfolio";
+@use "pages/project";
 
 @use "elements/element";
 @use "elements/hero";

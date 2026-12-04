@@ -1,0 +1,8 @@
+---
+Name: app-cms
+After: '#display-logic'
+---
+# Ergänzung zu silverstripe/display-logic: auch Datums-/Zeitfelder lösen Ein-/Ausblenden aus
+SilverStripe\Admin\LeftAndMain:
+  extra_requirements_javascript:
+    - 'app/client/admin/display-logic-dates.js'
