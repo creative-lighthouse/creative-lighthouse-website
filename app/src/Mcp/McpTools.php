@@ -449,7 +449,7 @@ class McpTools
 
     private function projectCmsUrl(Project $p): string
     {
-        return Director::absoluteURL('admin/pages/edit/EditForm/' . $p->ParentID . '/field/Projects/item/' . $p->ID . '/edit');
+        return Director::absoluteURL('admin/portfolio/projects/EditForm/field/projects/item/' . $p->ID . '/edit');
     }
 
     // ---------------------------------------------------------------- Team & Kollektiv

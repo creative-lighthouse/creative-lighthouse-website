@@ -193,6 +193,15 @@ class Project extends DataObject
 
         $fields = FieldList::create(TabSet::create('Root'));
 
+        // Gepflegt unter „Portfolio“ → „Einträge“: hier wird der Bereich gewählt
+        $portfolios = [];
+        foreach (ProjectsPage::get() as $page) {
+            $portfolios[$page->ID] = $page->getArea()?->Title ?? $page->Title;
+        }
+        $fields->addFieldToTab('Root.Main', DropdownField::create('ParentID', 'Bereich *', $portfolios)
+            ->setEmptyString('Bitte wählen …')
+            ->setDescription('In welchem Portfolio der Eintrag erscheint.'));
+
         $fields->addFieldsToTab('Root.Main', [
             TextField::create('Title', 'Titel *'),
             TextField::create('URLSegment', 'URL')
@@ -251,14 +260,18 @@ class Project extends DataObject
                 ->setDescription('Neue Kategorien unter „Portfolio“ in der linken Leiste anlegen. Sie erscheinen als Filter in der Übersicht.'),
         ]);
 
-        // Wer war dabei?
-        $isVerein = $holder->exists() && $holder->getArea()?->Theme === 'verein';
-        $people = [];
-        if (!$isVerein) {
-            $people[] = ListboxField::create('Members', 'Mitglieder des Kollektivs', CollectiveMember::get()->map('ID', 'Title'))
-                ->setDescription('Werden auf der Projektseite mit Logo als „Umgesetzt von“ gezeigt. Gepflegt unter „Kollektiv & Team“.');
+        // Wer war dabei? Mitglieder des Kollektivs nur bei Einträgen im Collective (folgt der Bereichs-Auswahl)
+        $members = ListboxField::create('Members', 'Mitglieder des Kollektivs', CollectiveMember::get()->map('ID', 'Title'))
+            ->setDescription('Werden auf der Projektseite mit Logo als „Umgesetzt von“ gezeigt. Gepflegt unter „Kollektiv & Team“.');
+        $logic = null;
+        foreach ($portfolios as $id => $title) {
+            if (ProjectsPage::get()->byID($id)?->getArea()?->Theme !== 'verein') {
+                $logic = $logic ? $logic->orIf('ParentID')->isEqualTo((string) $id) : $members->displayIf('ParentID')->isEqualTo((string) $id);
+            }
         }
-        $teamQuery = TeamMember::get()->filter($isVerein ? 'InVerein' : 'InCollective', true);
+        $logic?->end();
+        $people = [$members];
+        $teamQuery = TeamMember::get()->filterAny(['InCollective' => true, 'InVerein' => true]);
         $people[] = ListboxField::create('TeamMembers', 'Teammitglieder', $teamQuery->map('ID', 'Title'))
             ->setDescription('Nur intern – wird derzeit nicht öffentlich angezeigt.');
         $people[] = ListboxField::create('Partners', 'Externe Beteiligte', ProjectPartner::get()->map('ID', 'Title'))
@@ -300,6 +313,9 @@ class Project extends DataObject
     {
         $result = parent::validate();
 
+        if (!$this->ParentID) {
+            $result->addFieldError('ParentID', 'Bitte das Portfolio (den Bereich) wählen.');
+        }
         if (!trim((string) $this->Title)) {
             $result->addFieldError('Title', 'Bitte einen Titel angeben.');
         }
@@ -635,6 +651,13 @@ class Project extends DataObject
         });
 
         return ArrayList::create(array_slice($others, 0, $limit));
+    }
+
+    /** Bereich des Eintrags (für die Liste unter „Portfolio“) */
+    public function getAreaLabel(): string
+    {
+        $holder = $this->Parent();
+        return $holder->exists() ? (string) ($holder->getArea()?->Title ?? $holder->Title) : '–';
     }
 
     public function getPublishStateLabel(): string

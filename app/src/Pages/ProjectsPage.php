@@ -2,13 +2,13 @@
 
 namespace App\Pages;
 
+use App\Admin\PortfolioAdmin;
 use App\Models\CollectiveMember;
 use App\Models\Project;
 use App\Models\ProjectCategory;
 use Override;
 use Page;
-use SilverStripe\Forms\GridField\GridField;
-use SilverStripe\Forms\GridField\GridFieldConfig_RecordEditor;
+use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
@@ -56,11 +56,11 @@ class ProjectsPage extends Page
         $fields = parent::getCMSFields();
         $fields->removeByName('Projects'); // automatisch erzeugter Tab – ersetzt durch „Portfolio“
 
-        $config = GridFieldConfig_RecordEditor::create(50);
         $fields->addFieldsToTab('Root.Portfolio', [
-            GridField::create('Projects', 'Einträge', $this->Projects(), $config)
-                ->setDescription('Titel, Beschreibung und Titelbild sind Pflicht. Jeder Eintrag wird einzeln veröffentlicht. '
-                    . 'Geplante Termine werden nach ihrem Datum automatisch abgeschlossen.'),
+            LiteralField::create('ProjectsHint', '<p class="alert alert-info">Die Einträge werden in der linken Leiste unter '
+                . '<a href="' . htmlspecialchars(PortfolioAdmin::singleton()->Link()) . '">Portfolio → Einträge</a> gepflegt '
+                . '(Bereich „' . htmlspecialchars((string) ($this->getArea()?->Title ?? $this->Title)) . '“, derzeit '
+                . $this->Projects()->count() . ' Einträge).</p>'),
             TextField::create('EmptyText', 'Text, wenn (noch) keine Einträge vorhanden sind')
                 ->setAttribute('placeholder', 'Hier entstehen gerade unsere ersten Projekte.'),
         ]);
