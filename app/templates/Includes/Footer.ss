@@ -37,6 +37,8 @@
             <div class="footer_col">
                 <p class="footer_heading">Bereiche</p>
                 <ul class="footer_list">
+                    <%-- Zurück zur Landingpage außerhalb der Bereiche (auf ihr selbst überflüssig) --%>
+                    <% if $Area %><li><a href="$BaseHref">Übersicht</a></li><% end_if %>
                     <% loop $AreaSwitch %>
                         <li><a href="$Link" class="footer_area footer_area--$Theme">$Title</a></li>
                     <% end_loop %>

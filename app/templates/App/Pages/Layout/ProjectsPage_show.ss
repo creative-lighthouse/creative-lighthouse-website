@@ -1,5 +1,6 @@
 <%-- Projektseite (/<bereich>/projekte/<slug>), gerendert von ProjectsPageController::show --%>
 <% with $Project %>
+$EventSchema
 <article class="project project--$EffectiveStatus">
     <header class="project_head container">
         <a class="project_back" href="$Parent.Link" data-reveal>

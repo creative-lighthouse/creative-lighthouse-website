@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Pages\ProjectsPage;
 use App\Services\PlaceholderImage;
+use DateTimeImmutable;
+use DateTimeZone;
 use IntlDateFormatter;
 use Override;
 use UncleCheese\DisplayLogic\Forms\Wrapper as DisplayLogicWrapper;
@@ -157,6 +159,16 @@ class Project extends DataObject
         'Links',
     ];
 
+    /**
+     * Kategorien (Slug), deren Einträge als Veranstaltung für Suchmaschinen ausgezeichnet werden
+     * (schema.org/Event, siehe getEventSchema).
+     */
+    private static array $event_categories = ['veranstaltung', 'workshop'];
+
+    private static $casting = [
+        'EventSchema' => 'HTMLFragment',
+    ];
+
     private static $indexes = [
         'URLSegment' => true,
         'StartDate' => true,
@@ -261,6 +273,12 @@ class Project extends DataObject
             ListboxField::create('Categories', 'Kategorien', ProjectCategory::get()->map('ID', 'Title'))
                 ->setDescription('Neue Kategorien unter „Portfolio“ in der linken Leiste anlegen. Sie erscheinen als Filter in der Übersicht.'),
         ]);
+
+        if ($this->isEvent() && !$this->getEventSchema()) {
+            $fields->addFieldToTab('Root.Details', LiteralField::create('EventHint', '<p class="alert alert-warning">'
+                . 'Dieser Eintrag ist eine Veranstaltung. Damit Google ihn als Veranstaltung anzeigen kann, '
+                . 'bitte <strong>Datum (Beginn)</strong> und <strong>Ort</strong> angeben.</p>'), 'DateHeader');
+        }
 
         // Wer war dabei? Mitglieder des Kollektivs nur bei Einträgen im Collective (folgt der Bereichs-Auswahl)
         $members = ListboxField::create('Members', 'Mitglieder des Kollektivs', CollectiveMember::get()->map('ID', 'Title'))
@@ -587,6 +605,103 @@ class Project extends DataObject
             return $image->ScaleMaxWidth($width);
         }
         return $image->Fill($width, (int) round($width * $clamped));
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Suchmaschinen
+    // -----------------------------------------------------------------------------------------
+
+    /** Ist der Eintrag eine Veranstaltung (Kategorie aus event_categories)? */
+    public function isEvent(): bool
+    {
+        $slugs = (array) static::config()->get('event_categories');
+        return $slugs && array_intersect($slugs, $this->Categories()->column('Slug'));
+    }
+
+    /** Datum + Uhrzeit als ISO 8601 mit deutscher Zeitzone, ohne Uhrzeit nur das Datum */
+    private static function isoMoment(string $date, ?string $time): string
+    {
+        if (!$time) {
+            return $date;
+        }
+        return (new DateTimeImmutable("$date $time", new DateTimeZone('Europe/Berlin')))->format('Y-m-d\TH:iP');
+    }
+
+    /**
+     * Ort als schema.org/Place. Das Feld ist Freitext, daher nach Kommas zerlegt:
+     * „St. Johanneskirche, Ahrensburg“ → Name + Ort; „Halle, Hauptstr. 1, 22926 Ahrensburg“ → Name, Straße, PLZ, Ort;
+     * „Schmalenbeck“ → Name und Ort.
+     */
+    private static function placeSchema(string $location): array
+    {
+        $parts = array_values(array_filter(array_map('trim', explode(',', $location))));
+        $address = ['@type' => 'PostalAddress'];
+        $locality = (string) end($parts);
+        if (preg_match('/^(\d{5})\s+(.+)$/', $locality, $m)) {
+            $address['postalCode'] = $m[1];
+            $locality = $m[2];
+        }
+        if (count($parts) > 2) {
+            $address['streetAddress'] = implode(', ', array_slice($parts, 1, -1));
+        }
+        $address['addressLocality'] = $locality;
+        $address['addressCountry'] = 'DE';
+
+        return ['@type' => 'Place', 'name' => $parts[0] ?? $location, 'address' => $address];
+    }
+
+    /**
+     * Strukturierte Daten (JSON-LD, schema.org/Event) für Veranstaltungen – damit Google sie als
+     * Veranstaltung erkennt. Nur mit Datum und Ort (Pflichtangaben bei Google), sonst null.
+     */
+    public function getEventSchema(): ?string
+    {
+        if (!$this->StartDate || !trim((string) $this->Location) || !$this->isEvent()) {
+            return null;
+        }
+
+        $location = trim((string) $this->Location);
+        $event = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Event',
+            'name' => (string) $this->Title,
+            'url' => $this->AbsoluteLink(),
+            'startDate' => self::isoMoment((string) $this->StartDate, $this->StartTime),
+            'eventStatus' => 'https://schema.org/EventScheduled',
+            'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
+            'location' => self::placeSchema($location),
+        ];
+
+        if ($this->EndDate || $this->EndTime) {
+            $event['endDate'] = self::isoMoment((string) ($this->EndDate ?: $this->StartDate), $this->EndTime);
+        }
+
+        $description = $this->Subtitle ?: $this->dbObject('Description')->Summary(40);
+        if ($description) {
+            $event['description'] = (string) $description;
+        }
+
+        // Google empfiehlt mehrere Seitenverhältnisse; den Platzhalter lassen wir weg
+        $image = $this->Image();
+        if ($image->exists()) {
+            $event['image'] = array_values(array_filter([
+                $image->Fill(1600, 900)?->getAbsoluteURL(),
+                $image->Fill(1600, 1200)?->getAbsoluteURL(),
+                $image->Fill(1200, 1200)?->getAbsoluteURL(),
+            ]));
+        }
+
+        if ($this->ClientRole === 'organizer' && $this->ClientName) {
+            $event['organizer'] = array_filter([
+                '@type' => 'Organization',
+                'name' => (string) $this->ClientName,
+                'url' => $this->ClientURL ?: null,
+            ]);
+        }
+
+        return '<script type="application/ld+json">'
+            . json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR)
+            . '</script>';
     }
 
     /** Galeriebilder in der gespeicherten Reihenfolge */
