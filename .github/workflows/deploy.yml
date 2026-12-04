@@ -18,7 +18,7 @@ concurrency:
 env:
   DEPLOY_HOST: speuni@www553.your-server.de
   DEPLOY_PORT: 222
-  DEPLOY_PATH: public_html/creative-lighthouse/
+  DEPLOY_PATH: public_html/creative-lighthouse/2026
 
 jobs:
   deploy:
