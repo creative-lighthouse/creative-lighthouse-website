@@ -56,6 +56,15 @@ Logik in `app/templates/Includes/ViewTransitionScript.ss`, Animationen in `app/c
 - Übersicht: Filter nach Status, Kategorie und beteiligtem Mitglied sowie Suche (alles in der URL, z. B. `?status=upcoming&kategorie=musikvideo&mitglied=muchowmedia&suche=konzert`). Filterwechsel als View Transition, die Suche schaltet beim Tippen direkt um. Durchsucht werden Titel, Untertitel, Kunde, Ort, Datum, Kategorien, Beteiligte und der Anfang der Beschreibung (`Project::getSearchText`). Masonry: `js/modules/masonry.js` (auch für Galerie und „Weitere Projekte“).
 - Beispiel-Einträge mit Platzhalterbildern: `ddev exec sake tasks:setup-areas --demo-projects` (nur wenn ein Portfolio noch leer ist).
 
+## Deployment
+Jeder Push auf `main` wird per GitHub Action (`.github/workflows/deploy.yml`) auf den Server gespielt:
+Frontend bauen → per rsync hochladen → `composer install --no-dev` → `sake dev/build flush=all`.
+Manuell startbar unter Actions → „Deploy to Server“ → „Run workflow“.
+
+- SSH-Schlüssel: Organisations-Secret `DEPLOY_KEY`; Server und Zielordner stehen oben im Workflow (`DEPLOY_HOST`, `DEPLOY_PATH`).
+- Nicht überschrieben werden `.env`, `public/assets/` (Uploads aus dem CMS) und `vendor/` (wird per composer aktualisiert).
+- Einmalig auf dem Server: Zielordner mit `.env` anlegen (`SS_ENVIRONMENT_TYPE="live"`, Datenbank, `SS_BASE_URL`) und die Domain auf `<Zielordner>/public` zeigen lassen.
+
 ## Build
 Run `yarn build` to build the project. The build artifacts will be stored in the `dist/` directory.
 

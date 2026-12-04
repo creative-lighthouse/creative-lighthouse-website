@@ -1,0 +1,70 @@
+name: Deploy to Server
+
+# Jeder Push auf main wird automatisch auf den Server gespielt (gleiches Prinzip wie toteam / ottos-halloweenhaus).
+# Voraussetzungen auf dem Server: .env im Zielordner (wird nicht überschrieben), Domain zeigt auf <Zielordner>/public.
+# Der SSH-Schlüssel kommt aus dem Organisations-Secret DEPLOY_KEY.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # zusätzlich manuell startbar (Actions → Deploy to Server → Run workflow)
+
+# Nie zwei Deployments gleichzeitig – ein neuer Push wartet, bis das laufende fertig ist
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: speuni@www553.your-server.de
+  DEPLOY_PORT: 222
+  DEPLOY_PATH: public_html/creative-lighthouse/
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22' # Vite 8 braucht Node 20.19+ / 22+
+
+      - name: Install frontend dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build frontend
+        run: yarn build
+
+      - name: Install SSH key
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_KEY }}
+
+      # vendor/ bleibt beim Abgleich stehen (wird danach per composer install aktualisiert),
+      # damit die Seite zwischen Upload und composer install nicht ausfällt.
+      - name: Deploy via rsync
+        run: |
+          rsync -avz --delete \
+            -e "ssh -p ${DEPLOY_PORT} -o StrictHostKeyChecking=no" \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='node_modules' \
+            --exclude='.env' \
+            --exclude='.ddev' \
+            --exclude='vendor/' \
+            --exclude='public/assets/' \
+            --exclude='public/_resources/' \
+            --exclude='silverstripe-cache/' \
+            ./ "${DEPLOY_HOST}:${DEPLOY_PATH}"
+
+      - name: Run post-deploy tasks on server
+        run: |
+          ssh -p "${DEPLOY_PORT}" -o StrictHostKeyChecking=no "${DEPLOY_HOST}" << EOF
+            set -e
+            cd ${DEPLOY_PATH}
+            composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+            php vendor/bin/sake dev/build flush=all
+          EOF
