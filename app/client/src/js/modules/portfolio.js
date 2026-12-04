@@ -1,33 +1,40 @@
 import { prefersReducedMotion } from '../core/env.js';
 
 /**
- * Filter der Portfolio-Übersicht (App/Pages/Layout/ProjectsPage.ss).
+ * Portfolio-Übersicht (App/Pages/Layout/ProjectsPage.ss): Filter, Suche und Nachladen beim Scrollen.
  *
- * - Status (Geplant / In Arbeit / Abgeschlossen), Kategorie, beteiligtes Mitglied und Suche lassen sich kombinieren.
- * - Die Auswahl steht in der Adresse (?status=upcoming&kategorie=musikvideo&mitglied=…&suche=…) –
- *   teilbar und beim Zurückkehren erhalten.
- * - Suche: alle Wörter müssen vorkommen, Groß-/Kleinschreibung und Akzente egal („muller“ findet „Müller“).
- *   Durchsucht wird data-search der Kacheln (Project::getSearchText).
- * - Wechsel laufen als View Transition: Kacheln gleiten an ihren neuen Platz, neue blenden ein
- *   (html[data-vt="filter"], Stile in pages/portfolio.scss). Ohne Unterstützung wird einfach umgeschaltet.
- *   Die Suche schaltet beim Tippen ohne Übergang um, damit das Eingabefeld nicht kurz einfriert.
+ * - Der Server rendert nur die erste Seite (passend zu den Filtern in der Adresse). Weitere Kacheln kommen
+ *   von data-endpoint (ProjectsPageController::cards: { html, total, next }), sobald das Ende des Rasters
+ *   in Sichtweite kommt. Ohne JS bleibt der Link „Weitere Projekte laden“.
+ * - Status, Kategorie, beteiligtes Mitglied und Suche lassen sich kombinieren und werden serverseitig
+ *   gefiltert. Die Auswahl steht in der Adresse (?status=upcoming&kategorie=musikvideo&mitglied=…&suche=…),
+ *   dazu ?seite=n für die geladenen Seiten – so stimmt beim Zurückkehren aus einem Projekt auch die Scrollposition.
+ * - Filterwechsel laufen als View Transition: Kacheln gleiten an ihren neuen Platz, neue blenden ein
+ *   (html[data-vt="filter"], Stile in pages/portfolio.scss). Die Suche schaltet ohne Übergang um.
  */
 
-const normalize = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+const PARAMS = { status: 'status', category: 'kategorie', member: 'mitglied', query: 'suche' };
+
 export default function portfolio(grid) {
     const section = grid.closest('.portfolio');
-    const cards = [...grid.querySelectorAll('.project-card')];
     const groups = [...section.querySelectorAll('[data-filter]')];
     const empty = section.querySelector('[data-portfolio-empty]');
     const live = section.querySelector('[data-portfolio-count]');
     const search = section.querySelector('[data-search]');
+    const more = section.querySelector('[data-portfolio-more]');
+    const moreLink = more?.querySelector('a');
+    const endpoint = grid.dataset.endpoint;
     const root = document.documentElement;
 
-    const PARAMS = { status: 'status', category: 'kategorie', member: 'mitglied', query: 'suche' };
     const state = { status: '', category: '', member: '', query: '' };
-    const haystacks = new Map(cards.map((card) => [card, normalize(card.dataset.search || '')]));
+    let total = Number(grid.dataset.total) || 0;
+    let next = grid.dataset.next === '' ? null : Number(grid.dataset.next);
+    const pageSize = Number(grid.dataset.pageSize) || 12;
+    let controller = null;
+    let loading = false;
+    let nearEnd = false;
 
-    // Startauswahl aus der Adresse (nur Werte, die es als Knopf gibt)
+    // Startauswahl aus der Adresse – der Server hat bereits danach gefiltert
     const params = new URLSearchParams(location.search);
     groups.forEach((group) => {
         const key = group.dataset.filter;
@@ -39,32 +46,26 @@ export default function portfolio(grid) {
         search.value = state.query;
     }
 
-    const matchesQuery = (card) => {
-        const words = normalize(state.query).split(/\s+/).filter(Boolean);
-        const haystack = haystacks.get(card);
-        return words.every((word) => haystack.includes(word));
+    const filterParams = () => {
+        const query = new URLSearchParams();
+        Object.entries(PARAMS).forEach(([key, param]) => {
+            const value = state[key].trim();
+            if (value) query.set(param, value);
+        });
+        return query;
     };
 
-    const matches = (card) =>
-        (!state.status || card.dataset.status === state.status)
-        && (!state.category || card.dataset.categories.split(' ').includes(state.category))
-        && (!state.member || card.dataset.members.split(' ').includes(state.member))
-        && (!state.query.trim() || matchesQuery(card));
+    const syncUrl = () => {
+        const url = new URL(location.href);
+        Object.values(PARAMS).forEach((param) => url.searchParams.delete(param));
+        url.searchParams.delete('seite');
+        filterParams().forEach((value, param) => url.searchParams.set(param, value));
+        const loaded = grid.children.length;
+        if (loaded > pageSize) url.searchParams.set('seite', String(Math.ceil(loaded / pageSize)));
+        history.replaceState(history.state, '', url);
+    };
 
-    const render = () => {
-        let count = 0;
-        cards.forEach((card) => {
-            const show = matches(card);
-            if (show && card.hidden) {
-                // Wieder eingeblendete Kacheln nicht zusätzlich per Scroll-Animation hereinholen
-                card.dataset.revealed = 'true';
-                card.style.opacity = '1';
-                card.style.transform = 'none';
-            }
-            card.hidden = !show;
-            if (show) count++;
-        });
-
+    const syncButtons = () => {
         groups.forEach((group) => {
             group.querySelectorAll('button[data-value]').forEach((button) => {
                 const active = button.dataset.value === state[group.dataset.filter];
@@ -72,55 +73,146 @@ export default function portfolio(grid) {
                 button.setAttribute('aria-pressed', String(active));
             });
         });
-
-        if (empty) empty.hidden = count > 0;
-        if (live) live.textContent = `${count} ${count === 1 ? 'Eintrag' : 'Einträge'}`;
-        grid.masonryLayout?.();
     };
 
-    const syncUrl = () => {
-        const url = new URL(location.href);
-        Object.entries(PARAMS).forEach(([key, param]) => {
-            const value = state[key].trim();
-            if (value) url.searchParams.set(param, value);
-            else url.searchParams.delete(param);
+    const syncMeta = () => {
+        if (empty) empty.hidden = total > 0;
+        if (live) live.textContent = `${total} ${total === 1 ? 'Eintrag' : 'Einträge'}`;
+        if (more) {
+            more.hidden = next === null;
+            if (moreLink && next !== null) {
+                const query = filterParams();
+                query.set('seite', String(Math.floor(next / pageSize) + 1));
+                moreLink.href = `${location.pathname}?${query}#portfolio`;
+            }
+        }
+    };
+
+    const fetchCards = async (start) => {
+        controller?.abort();
+        controller = new AbortController();
+        const query = filterParams();
+        query.set('start', String(start));
+        const response = await fetch(`${endpoint}?${query}`, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
         });
-        history.replaceState(history.state, '', url);
+        if (!response.ok) throw new Error(`Portfolio: ${response.status}`);
+        return response.json();
     };
 
-    const update = (change) => {
-        const run = () => {
-            change();
-            render();
+    const toCards = (html, revealed) => {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        const cards = [...template.content.children];
+        if (revealed) cards.forEach((card) => { card.dataset.revealed = 'true'; });
+        return cards;
+    };
+
+    const setBusy = (busy) => {
+        grid.setAttribute('aria-busy', String(busy));
+        section.classList.toggle('is-loading', busy);
+    };
+
+    // --- Nachladen beim Scrollen ---
+    const loadMore = async () => {
+        if (loading || next === null) return;
+        loading = true;
+        setBusy(true);
+        try {
+            const data = await fetchCards(next);
+            grid.append(...toCards(data.html, false));
+            total = data.total;
+            next = data.next;
+            syncMeta();
             syncUrl();
-        };
-        if (!document.startViewTransition || prefersReducedMotion()) {
-            run();
+        } catch (error) {
+            if (error.name === 'AbortError') return; // ein Filterwechsel hat übernommen
+            console.error(error);
+            loading = false;
+            setBusy(false);
+            return; // Link bleibt als Ausweg stehen
+        }
+        loading = false;
+        setBusy(false);
+        // Steht das Ende noch im Bild (große Bildschirme), gleich weiter
+        if (nearEnd) requestAnimationFrame(loadMore);
+    };
+
+    if (more) {
+        new IntersectionObserver((entries) => {
+            nearEnd = entries.some((entry) => entry.isIntersecting);
+            if (nearEnd) loadMore();
+        }, { rootMargin: '0px 0px 900px 0px' }).observe(more);
+
+        moreLink?.addEventListener('click', (event) => {
+            event.preventDefault();
+            loadMore();
+        });
+    }
+
+    // --- Filter ---
+    const nameCards = (on) => {
+        [...grid.children].forEach((card) => {
+            card.style.viewTransitionName = on ? `project-${card.dataset.id}` : '';
+            card.style.viewTransitionClass = on ? 'project-card' : '';
+        });
+    };
+
+    const applyFilter = async (change, { transition = true } = {}) => {
+        change();
+        syncButtons();
+        loading = true;
+        setBusy(true);
+
+        let data;
+        try {
+            data = await fetchCards(0);
+        } catch (error) {
+            if (error.name === 'AbortError') return; // neuere Auswahl ist unterwegs
+            console.error(error);
+            loading = false;
+            setBusy(false);
             return;
         }
 
-        // Jede Kachel bekommt kurz einen eigenen Namen, damit sie an ihren neuen Platz gleitet
-        root.dataset.vt = 'filter';
-        cards.forEach((card) => {
-            card.style.viewTransitionName = `project-${card.dataset.id}`;
-            card.style.viewTransitionClass = 'project-card';
-        });
-        const transition = document.startViewTransition(run);
-        transition.ready.catch(() => {});
-        transition.finished.finally(() => {
-            cards.forEach((card) => {
-                card.style.viewTransitionName = '';
-                card.style.viewTransitionClass = '';
+        const swap = () => {
+            grid.replaceChildren(...toCards(data.html, true));
+            total = data.total;
+            next = data.next;
+            grid.masonryLayout?.();
+            syncMeta();
+            syncUrl();
+        };
+
+        if (!transition || !document.startViewTransition || prefersReducedMotion()) {
+            swap();
+        } else {
+            // Jede Kachel bekommt kurz einen eigenen Namen, damit sie an ihren neuen Platz gleitet
+            root.dataset.vt = 'filter';
+            nameCards(true);
+            const vt = document.startViewTransition(() => {
+                swap();
+                nameCards(true);
             });
-            delete root.dataset.vt;
-        });
+            vt.ready.catch(() => {});
+            await vt.updateCallbackDone.catch(() => {});
+            vt.finished.finally(() => {
+                nameCards(false);
+                delete root.dataset.vt;
+            });
+        }
+
+        loading = false;
+        setBusy(false);
+        if (nearEnd) loadMore();
     };
 
     groups.forEach((group) => {
         group.addEventListener('click', (event) => {
             const button = event.target.closest('button[data-value]');
             if (!button || button.dataset.value === state[group.dataset.filter]) return;
-            update(() => { state[group.dataset.filter] = button.dataset.value; });
+            applyFilter(() => { state[group.dataset.filter] = button.dataset.value; });
         });
     });
 
@@ -130,10 +222,8 @@ export default function portfolio(grid) {
         clearTimeout(timer);
         timer = setTimeout(() => {
             if (state.query === search.value) return;
-            state.query = search.value;
-            render();
-            syncUrl();
-        }, 120);
+            applyFilter(() => { state.query = search.value; }, { transition: false });
+        }, 250);
     });
     search?.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') search.blur(); // Tastatur auf dem Handy schließen
@@ -141,10 +231,11 @@ export default function portfolio(grid) {
 
     section.querySelector('[data-filter-reset]')?.addEventListener('click', () => {
         if (search) search.value = '';
-        update(() => {
+        applyFilter(() => {
             Object.keys(state).forEach((key) => { state[key] = ''; });
         });
     });
 
-    render();
+    syncButtons();
+    syncMeta();
 }

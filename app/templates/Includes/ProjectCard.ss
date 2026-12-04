@@ -1,6 +1,6 @@
 <%-- Kachel eines Portfolio-Eintrags (Übersicht und „Weitere Projekte“).
      Das Bild ist das Morph-Element: Beim Klick wird es zum großen Bild der Projektseite (data-vt-morph). --%>
-<article class="project-card project-card--$EffectiveStatus<% if $Featured && not $Compact %> project-card--featured<% end_if %>" data-status="$EffectiveStatus" data-categories="$CategorySlugs" data-members="$MemberSlugs" data-search="$SearchText.ATT" data-id="$ID">
+<article class="project-card project-card--$EffectiveStatus<% if $Featured && not $Compact %> project-card--featured<% end_if %>" data-status="$EffectiveStatus" data-id="$ID">
     <div class="project-card_inner">
         <a class="project-card_media" href="$Link" data-vt-morph tabindex="-1" aria-hidden="true">
             <% if $Featured && not $Compact %>

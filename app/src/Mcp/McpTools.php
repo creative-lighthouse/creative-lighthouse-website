@@ -98,7 +98,7 @@ class McpTools
             [
                 'name' => 'save_project',
                 'title' => 'Portfolio-Eintrag speichern',
-                'description' => 'Legt einen Portfolio-Eintrag an (ohne id; dann sind portfolio_id, title, description_html und image_url Pflicht) '
+                'description' => 'Legt einen Portfolio-Eintrag an (ohne id; dann sind portfolio_id, title und description_html Pflicht; ohne image_url erscheint ein Platzhalterbild in den Farben des Bereichs) '
                     . 'oder ändert einen (mit id; nur übergebene Felder ändern sich). Gespeichert wird als Entwurf.',
                 'inputSchema' => [
                     'type' => 'object',

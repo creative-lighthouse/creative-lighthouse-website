@@ -47,7 +47,7 @@ Logik in `app/templates/Includes/ViewTransitionScript.ss`, Animationen in `app/c
 /verein/projekte/ottos-halloweenhaus     Projekt (App\Models\Project), ProjectsPageController::show
 ```
 
-- Einträge pflegen: linke Leiste **Portfolio → Einträge** (beide Bereiche, Spalte „Bereich“; das Feld „Bereich“ legt fest, in welchem Portfolio ein Eintrag erscheint). Pflicht: Bereich, Titel, Beschreibung, Titelbild. Jeder Eintrag wird einzeln veröffentlicht.
+- Einträge pflegen: linke Leiste **Portfolio → Einträge** (beide Bereiche, Spalte „Bereich“; das Feld „Bereich“ legt fest, in welchem Portfolio ein Eintrag erscheint). Pflicht: Bereich, Titel, Beschreibung. Ohne Titelbild erscheint ein Platzhalter in den Farben des Bereichs (Ordner „Portfolio/Platzhalter“). Jeder Eintrag wird einzeln veröffentlicht.
 - Felder (angelehnt an MuchowMedia und Music and Light Ahrensburg): Untertitel, Status, Datum/Uhrzeit (Beginn/Ende) oder Zeitraum als Text, Kunde/Veranstalter/Partner mit Website, Ort, Kategorien, Galerie, Video (YouTube/Vimeo, lädt erst nach Klick), Links, „Hervorheben“ (doppelt breite Kachel).
 - Status: „Geplant“ wird am Termin automatisch „Läuft gerade“ und danach „Abgeschlossen“ (`Project::getEffectiveStatus`, kein Cronjob nötig).
 - Slugs werden aus dem Titel erzeugt (ä → ae, & → und), sind pro Übersicht eindeutig und im CMS änderbar.

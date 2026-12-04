@@ -6,6 +6,7 @@ use App\Admin\PortfolioAdmin;
 use App\Models\CollectiveMember;
 use App\Models\Project;
 use App\Models\ProjectCategory;
+use Normalizer;
 use Override;
 use Page;
 use SilverStripe\Forms\LiteralField;
@@ -16,7 +17,9 @@ use SilverStripe\Model\List\ArrayList;
 /**
  * Portfolio-Übersicht eines Bereichs (/collective/projekte, /verein/projekte).
  *
- * Oben die Blöcke der Seite (z. B. der Hero), darunter alle Einträge als Masonry mit Filtern.
+ * Oben die Blöcke der Seite (z. B. der Hero), darunter die Einträge als Masonry mit Filtern.
+ * Gerendert wird nur die erste Seite (page_size Einträge); weitere lädt das Frontend beim Scrollen nach
+ * (ProjectsPageController::cards). Filter und Suche laufen deshalb serverseitig (FilteredProjects).
  * Die Einträge (App\Models\Project) werden im Tab „Portfolio“ gepflegt und sind unter
  * /<bereich>/projekte/<slug> erreichbar (ProjectsPageController::show).
  *
@@ -37,6 +40,12 @@ class ProjectsPage extends Page
     private static $cms_icon_class = 'font-icon-p-gallery';
     private static $can_be_root = false;
     private static $allowed_children = [];
+
+    /** Einträge pro nachgeladener Seite */
+    private static int $page_size = 12;
+
+    /** Filter → Parameter in der Adresse (?status=upcoming&kategorie=musikvideo&mitglied=…&suche=…) */
+    public const FILTER_PARAMS = ['status' => 'status', 'category' => 'kategorie', 'member' => 'mitglied', 'query' => 'suche'];
 
     private static $db = [
         'EmptyText' => 'Varchar(255)',
@@ -75,9 +84,96 @@ class ProjectsPage extends Page
      */
     public function SortedProjects(): ArrayList
     {
-        $projects = $this->Projects()->toArray();
-        usort($projects, fn(Project $a, Project $b) => strcmp($a->getSortKey(), $b->getSortKey()));
-        return ArrayList::create($projects);
+        return ArrayList::create($this->sortedProjectArray());
+    }
+
+    /** @var Project[]|null */
+    private ?array $sorted = null;
+
+    /**
+     * Alle Einträge sortiert. Bilder, Kategorien und Mitglieder werden gesammelt vorgeladen,
+     * statt pro Kachel einzeln abgefragt zu werden.
+     *
+     * @return Project[]
+     */
+    private function sortedProjectArray(): array
+    {
+        if ($this->sorted === null) {
+            $projects = $this->Projects()->eagerLoad('Image', 'Logo', 'Categories', 'Members')->toArray();
+            usort($projects, fn(Project $a, Project $b) => strcmp($a->getSortKey(), $b->getSortKey()));
+            $this->sorted = $projects;
+        }
+        return $this->sorted;
+    }
+
+    public function HasProjects(): bool
+    {
+        return $this->Projects()->exists();
+    }
+
+    public function getPageSize(): int
+    {
+        return max(1, (int) static::config()->get('page_size'));
+    }
+
+    /** Kleinschreibung ohne Akzente, ß → ss – wie früher die Suche im Browser („muller“ findet „Müller“) */
+    public static function normalizeSearch(string $text): string
+    {
+        $text = mb_strtolower($text);
+        $text = Normalizer::normalize($text, Normalizer::FORM_D) ?: $text;
+        return str_replace('ß', 'ss', (string) preg_replace('/\p{Mn}/u', '', $text));
+    }
+
+    /**
+     * Einträge, die zum Filter passen, in Anzeige-Reihenfolge.
+     * Unbekannte Kategorien/Mitglieder ergeben keine Treffer, leere Werte filtern nicht.
+     *
+     * @param array{status?: string, category?: string, member?: string, query?: string} $filter
+     * @return Project[]
+     */
+    public function FilteredProjects(array $filter): array
+    {
+        $projects = $this->sortedProjectArray();
+
+        $status = $filter['status'] ?? '';
+        if ($status !== '') {
+            $projects = array_filter($projects, fn(Project $p) => $p->getEffectiveStatus() === $status);
+        }
+
+        $category = $filter['category'] ?? '';
+        if ($category !== '') {
+            $categoryID = (int) ProjectCategory::get()->find('Slug', $category)?->ID;
+            $ids = $categoryID ? $this->Projects()->filter('Categories.ID', $categoryID)->column('ID') : [];
+            $projects = array_filter($projects, fn(Project $p) => in_array($p->ID, $ids));
+        }
+
+        $member = $filter['member'] ?? '';
+        if ($member !== '') {
+            $memberIDs = [];
+            foreach (CollectiveMember::get() as $m) {
+                if ($m->getSlug() === $member) {
+                    $memberIDs[] = $m->ID;
+                }
+            }
+            $ids = $memberIDs ? $this->Projects()->filter('Members.ID', $memberIDs)->column('ID') : [];
+            $projects = array_filter($projects, fn(Project $p) => in_array($p->ID, $ids));
+        }
+
+        // Alle Wörter müssen vorkommen (Titel, Kunde, Ort, Kategorien, Beteiligte, Beschreibung …)
+        $words = array_filter(preg_split('/\s+/u', self::normalizeSearch(trim($filter['query'] ?? ''))) ?: []);
+        if ($words) {
+            $projects = array_filter($projects, function (Project $p) use ($words) {
+                $haystack = self::normalizeSearch($p->getSearchText());
+                foreach ($words as $word) {
+                    if (!str_contains($haystack, $word)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+        }
+
+        return array_values($projects);
     }
 
     /** Status-Filter mit Anzahl – nur Status, die auch vorkommen */

@@ -16,7 +16,7 @@ use App\Models\Project;
 use App\Models\ProjectCategory;
 use App\Pages\LegalPage;
 use App\Pages\ProjectsPage;
-use SilverStripe\Assets\Image;
+use App\Services\PlaceholderImage;
 use DNADesign\Elemental\Models\BaseElement;
 use DNADesign\Elemental\Models\ElementalArea;
 use Page;
@@ -317,7 +317,7 @@ class SetupAreasTask extends BuildTask
                 $project->Description = '<p><strong>Beispieleintrag:</strong> Dieser Text ist ein Platzhalter und wird im CMS ersetzt. '
                     . 'Hier steht, worum es ging, wer beteiligt war und was das Besondere war – gern auch mit Technik, Ablauf oder einem Zitat.</p>'
                     . '<p>Titelbild und Galerie sind generierte Platzhalter.</p>';
-                $project->ImageID = $this->demoImage($area->Theme, "{$area->Theme}-$i", 1600, (int) round(1600 * $h / $w))->ID;
+                $project->ImageID = PlaceholderImage::generate($area->Theme, "{$area->Theme}-$i", 1600, (int) round(1600 * $h / $w))->ID;
                 $project->write();
                 foreach ($data['cats'] ?? [] as $title) {
                     $project->Categories()->add($categories[$title]);
@@ -327,65 +327,13 @@ class SetupAreasTask extends BuildTask
                 }
                 for ($g = 0; $g < ($data['gallery'] ?? 0); $g++) {
                     $ratio = [[4, 3], [3, 4], [1, 1], [16, 9], [4, 5]][($i + $g) % 5];
-                    $image = $this->demoImage($area->Theme, "{$area->Theme}-$i-$g", 1600, (int) round(1600 * $ratio[1] / $ratio[0]));
+                    $image = PlaceholderImage::generate($area->Theme, "{$area->Theme}-$i-$g", 1600, (int) round(1600 * $ratio[1] / $ratio[0]));
                     $project->Gallery()->add($image, ['SortOrder' => $g + 1]);
                 }
                 $project->publishRecursive();
             }
             $output->writeln("Portfolio {$area->MenuTitle}: Beispiel-Einträge angelegt.");
         }
-    }
-
-    /**
-     * Platzhalterbild in den Farben des Bereichs: Verlauf mit weichen Lichtkreisen.
-     */
-    private function demoImage(string $theme, string $name, int $width, int $height): Image
-    {
-        $palettes = [
-            'collective' => [[255, 49, 49], [137, 0, 116], [255, 190, 120]],
-            'verein' => [[6, 197, 0], [0, 5, 137], [150, 240, 220]],
-        ];
-        [$a, $b, $light] = $palettes[$theme] ?? $palettes['verein'];
-        mt_srand(crc32($name));
-        $flip = mt_rand(0, 1);
-
-        $img = imagecreatetruecolor($width, $height);
-        // Diagonaler Verlauf
-        for ($y = 0; $y < $height; $y++) {
-            for ($x = 0; $x < $width; $x += 4) {
-                $t = (($flip ? $width - $x : $x) / $width + $y / $height) / 2;
-                $color = imagecolorallocate(
-                    $img,
-                    (int) ($a[0] + ($b[0] - $a[0]) * $t),
-                    (int) ($a[1] + ($b[1] - $a[1]) * $t),
-                    (int) ($a[2] + ($b[2] - $a[2]) * $t)
-                );
-                imagefilledrectangle($img, $x, $y, $x + 3, $y, $color);
-            }
-        }
-        // Weiche Lichtpunkte
-        imagealphablending($img, true);
-        for ($i = 0; $i < 7; $i++) {
-            $cx = mt_rand(0, $width);
-            $cy = mt_rand(0, $height);
-            $r = mt_rand((int) ($width * 0.08), (int) ($width * 0.35));
-            for ($s = $r; $s > 0; $s -= max(2, (int) ($r / 30))) {
-                $alpha = (int) (127 - 6 * (1 - $s / $r));
-                imagefilledellipse($img, $cx, $cy, $s * 2, $s * 2, imagecolorallocatealpha($img, $light[0], $light[1], $light[2], $alpha));
-            }
-        }
-
-        ob_start();
-        imagejpeg($img, null, 82);
-        $data = (string) ob_get_clean();
-        imagedestroy($img);
-
-        $image = Image::create();
-        $image->setFromString($data, "Portfolio/Beispiele/$name.jpg");
-        $image->Title = 'Platzhalterbild';
-        $image->write();
-        $image->publishSingle();
-        return $image;
     }
 
     private function setupArea(string $theme, array $data, int $sort, PolyOutput $output): void

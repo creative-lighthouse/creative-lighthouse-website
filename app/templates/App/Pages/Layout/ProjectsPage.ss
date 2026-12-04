@@ -1,9 +1,10 @@
-<%-- Portfolio-Übersicht: oben die Blöcke der Seite (Hero …), darunter alle Einträge als Masonry mit Filtern --%>
+<%-- Portfolio-Übersicht: oben die Blöcke der Seite (Hero …), darunter die Einträge als Masonry mit Filtern.
+     Gerendert wird nur die erste Seite, weitere lädt js/modules/portfolio.js beim Scrollen nach (ProjectsPageController::cards). --%>
 $ElementalArea
 
 <section class="portfolio" id="portfolio" aria-label="Portfolio">
     <div class="container">
-        <% if $SortedProjects %>
+        <% if $HasProjects %>
             <div class="portfolio_filters" data-reveal>
                 <div class="portfolio_top">
                     <% if $StatusFilters %>
@@ -43,11 +44,15 @@ $ElementalArea
 
             <p class="visually-hidden" aria-live="polite" data-portfolio-count></p>
 
-            <div class="masonry portfolio_grid" data-module="masonry portfolio">
-                <% loop $SortedProjects %><% include ProjectCard %><% end_loop %>
+            <div class="masonry portfolio_grid" data-module="masonry portfolio" data-endpoint="$Link(kacheln)" data-page-size="$PageSize" data-total="$PortfolioTotal" data-next="$PortfolioNext" aria-busy="false">
+                <% loop $PortfolioCards %><% include ProjectCard %><% end_loop %>
             </div>
 
-            <div class="portfolio_empty" data-portfolio-empty hidden>
+            <div class="portfolio_more" data-portfolio-more<% if not $PortfolioNext %> hidden<% end_if %>>
+                <a class="button" href="$PortfolioMoreLink" rel="nofollow">Weitere Projekte laden</a>
+            </div>
+
+            <div class="portfolio_empty" data-portfolio-empty<% if $PortfolioTotal %> hidden<% end_if %>>
                 <p>Für diese Auswahl gibt es (noch) keine Einträge.</p>
                 <button type="button" class="chip" data-filter-reset>Filter und Suche zurücksetzen</button>
             </div>

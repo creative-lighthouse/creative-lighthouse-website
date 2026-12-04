@@ -16,8 +16,8 @@
 
     <div class="project_hero container">
         <figure class="project_frame<% if $Logo %> project_frame--logo<% end_if %>" data-vt-morph-target>
-            <% with $Image.ScaleMaxWidth(2200) %>
-                <img src="$URL" width="$Width" height="$Height" alt="$Up.Image.Title" fetchpriority="high">
+            <% with $CoverImage.ScaleMaxWidth(2200) %>
+                <img src="$URL" width="$Width" height="$Height" alt="<% if not $Up.HasPlaceholderImage %>$Up.Image.Title<% end_if %>" fetchpriority="high">
             <% end_with %>
             <% if $Logo %>
                 <% with $Logo.FitMax(560,360) %><img class="project_frame_logo" src="$URL" width="$Width" height="$Height" alt="Logo: $Up.Title"><% end_with %>
@@ -31,7 +31,7 @@
 
             <% if $VideoEmbedURL %>
                 <div class="project_video" data-module="video" data-src="$VideoEmbedURL" data-reveal>
-                    <% with $Image.Fill(1600,900) %><img src="$URL" alt="" loading="lazy"><% end_with %>
+                    <% with $CoverImage.Fill(1600,900) %><img src="$URL" alt="" loading="lazy"><% end_with %>
                     <button type="button" class="project_video_play">
                         <span class="project_video_icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
                         <span class="project_video_label">Video abspielen</span>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Pages\ProjectsPage;
+use App\Services\PlaceholderImage;
 use IntlDateFormatter;
 use Override;
 use UncleCheese\DisplayLogic\Forms\Wrapper as DisplayLogicWrapper;
@@ -218,10 +219,11 @@ class Project extends DataObject
                 . 'Dafür im Tab „Datum & Details“ ein Datum angeben.' . $statusNote . '</p></div></div>'))
                 ->displayIf('Status')->isEqualTo('upcoming')->end(),
             CheckboxField::create('Featured', 'Hervorheben (doppelt breite Kachel in der Übersicht)'),
-            UploadField::create('Image', 'Titelbild *')
+            UploadField::create('Image', 'Titelbild')
                 ->setFolderName('Portfolio')
                 ->setAllowedFileCategories('image/supported')
-                ->setDescription('Pflichtfeld. Wird in der Übersicht im eigenen Seitenverhältnis gezeigt (sehr hohe oder flache Bilder werden etwas beschnitten).'),
+                ->setDescription('Wird in der Übersicht im eigenen Seitenverhältnis gezeigt (sehr hohe oder flache Bilder werden etwas beschnitten). '
+                    . 'Ohne Bild erscheint ein Platzhalter in den Farben des Bereichs.'),
             UploadField::create('Logo', 'Projektlogo')
                 ->setFolderName('Portfolio/Logos')
                 ->setAllowedExtensions(['png', 'webp'])
@@ -321,9 +323,6 @@ class Project extends DataObject
         }
         if (!trim(strip_tags((string) $this->Description))) {
             $result->addFieldError('Description', 'Bitte eine Beschreibung angeben.');
-        }
-        if (!$this->ImageID) {
-            $result->addFieldError('Image', 'Bitte ein Titelbild hochladen – jeder Eintrag braucht mindestens ein Bild.');
         }
         if ($this->StartDate && $this->EndDate && $this->EndDate < $this->StartDate) {
             $result->addFieldError('EndDate', 'Das Ende liegt vor dem Beginn.');
@@ -554,11 +553,31 @@ class Project extends DataObject
     }
 
     /**
+     * Titelbild für die Darstellung: das hochgeladene Bild oder ein Platzhalter in den Farben des Bereichs.
+     */
+    public function getCoverImage(): Image
+    {
+        $image = $this->Image();
+        if ($image->exists()) {
+            return $image;
+        }
+        $holder = $this->Parent();
+        $theme = $holder->exists() ? $holder->getArea()?->Theme : null;
+        return PlaceholderImage::forTheme($theme, (int) $this->ID);
+    }
+
+    /** Hat der Eintrag nur den Platzhalter? */
+    public function getHasPlaceholderImage(): bool
+    {
+        return !$this->Image()->exists();
+    }
+
+    /**
      * Bild für die Kachel: eigenes Seitenverhältnis (Masonry), aber nicht extrem hoch oder flach.
      */
     public function CardImage(int $width = 900): mixed
     {
-        $image = $this->Image();
+        $image = $this->getCoverImage();
         if (!$image->exists() || !$image->getWidth()) {
             return null;
         }
@@ -576,20 +595,8 @@ class Project extends DataObject
         return $this->Gallery()->sort(['SortOrder' => 'ASC', 'ID' => 'ASC']);
     }
 
-    /** Leerzeichen-getrennte Kategorie-Schlüssel für den Filter (data-categories) */
-    public function getCategorySlugs(): string
-    {
-        return implode(' ', $this->Categories()->column('Slug'));
-    }
-
-    /** Beteiligte Mitglieder des Kollektivs für den Filter der Übersicht */
-    public function getMemberSlugs(): string
-    {
-        return implode(' ', array_map(fn(CollectiveMember $m) => $m->getSlug(), $this->Members()->toArray()));
-    }
-
     /**
-     * Durchsuchbarer Text für die Suche der Übersicht: Titel, Untertitel, Kunde, Ort, Zeitraum,
+     * Durchsuchbarer Text für die Suche der Übersicht (ProjectsPage::FilteredProjects): Titel, Untertitel, Kunde, Ort, Zeitraum,
      * Kategorien, Beteiligte und der Anfang der Beschreibung. Teammitglieder bleiben bewusst außen vor.
      */
     public function getSearchText(): string

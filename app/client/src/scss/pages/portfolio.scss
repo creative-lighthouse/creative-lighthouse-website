@@ -148,6 +148,24 @@
     }
 }
 
+// Nachladen (js/modules/portfolio.js): Der Link bleibt als Ausweg sichtbar, falls das automatische Laden hakt
+.portfolio_more {
+    display: flex;
+    justify-content: center;
+    padding: clamp(8px, 2vw, 24px) 0 clamp(24px, 4vw, 48px);
+
+    &[hidden] { display: none; }
+}
+
+.portfolio.is-loading {
+    .portfolio_more .button {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    .portfolio_grid { cursor: progress; }
+}
+
 .portfolio_empty,
 .portfolio_none {
     padding: clamp(32px, 6vw, 72px) 0;
