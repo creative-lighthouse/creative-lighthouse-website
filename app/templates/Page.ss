@@ -5,19 +5,27 @@
         $MetaTags(false)
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <% if $SiteConfig.NoIndex %><meta name="robots" content="noindex, nofollow"><% end_if %>
         <title><% if not $Area %>$SiteConfig.Title<% else_if $Area.ID == $ID %>$Title<% else %>$Title – $Area.Title<% end_if %></title>
         <meta name="theme-color" content="<% if $SiteTheme == "collective" %>#A80D62<% else_if $SiteTheme == "verein" %>#02465B<% else %>#F4F2EE<% end_if %>">
 
-        <%-- Inhalte werden erst ausgeblendet, wenn JS läuft (Fallback nach 3 s). Dazu die Seitenwechsel-Logik. --%>
-        <% include ViewTransitionScript %>
+        <% if $IsCMSPreview %>
+        <%-- CMS-Vorschau (iframe im Split-Modus): keine Seitenwechsel-Übergänge und kein Prefetch.
+             Cross-Document View Transitions im iframe bringen Chrome zum Absturz (STATUS_BREAKPOINT) –
+             und weil Vorschau und CMS im selben Prozess laufen, stürzt dabei das ganze Backend ab. --%>
+        <% else %>
+            <%-- Inhalte werden erst ausgeblendet, wenn JS läuft (Fallback nach 3 s). Dazu die Seitenwechsel-Logik. --%>
+            <% include ViewTransitionScript %>
 
-        <%-- Links beim Darüberfahren vorab laden: Seitenwechsel und Übergänge starten schneller --%>
-        <script type="speculationrules">
-            {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin/*"}}, {"not": {"href_matches": "/Security/*"}}]}, "eagerness": "moderate"}]}
-        </script>
+            <%-- Links beim Darüberfahren vorab laden: Seitenwechsel und Übergänge starten schneller --%>
+            <script type="speculationrules">
+                {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin/*"}}, {"not": {"href_matches": "/Security/*"}}]}, "eagerness": "moderate"}]}
+            </script>
+        <% end_if %>
 
         $ViteClient.RAW
         <link rel="stylesheet" href="$Vite("app/client/src/scss/main.scss")">
+        <% if $IsCMSPreview %><style>@view-transition { navigation: none; }</style><% end_if %>
 
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:title" content="{$Title} - {$SiteConfig.Title}" />

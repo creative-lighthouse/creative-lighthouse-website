@@ -3,6 +3,7 @@
 namespace {
 
     use SilverStripe\CMS\Controllers\ContentController;
+    use SilverStripe\SiteConfig\SiteConfig;
 
     /**
  * Class \PageController
@@ -34,8 +35,20 @@ namespace {
         protected function init()
         {
             parent::init();
-            // You can include any CSS or JS required by your project here.
-            // See: https://docs.silverstripe.org/en/developer_guides/templates/requirements/
+
+            // Beta: vor Suchmaschinen verbergen (Einstellung im CMS unter Settings, siehe SiteConfigExtension)
+            if (SiteConfig::current_site_config()->NoIndex) {
+                $this->getResponse()->addHeader('X-Robots-Tag', 'noindex, nofollow');
+            }
+        }
+
+        /**
+         * Seite wird in der CMS-Vorschau angezeigt (iframe im Split-/Vorschau-Modus).
+         * Dort sind die Seitenwechsel-Übergänge abgeschaltet, siehe Page.ss.
+         */
+        public function IsCMSPreview(): bool
+        {
+            return (bool) $this->getRequest()->getVar('CMSPreview');
         }
     }
 }

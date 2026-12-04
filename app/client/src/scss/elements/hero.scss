@@ -169,8 +169,10 @@
         flex-direction: column;
         align-items: flex-start;
 
+        // Einzug links (Platz für den Leuchtturm). % bezieht sich auf die ganze Hero-Breite –
+        // ab 1920 px gedeckelt, sonst bliebe für den Text auf breiten Bildschirmen nur eine schmale Spalte.
         @include media(desktop) {
-            padding-left: 40%;
+            padding-left: min(40%, 768px);
         }
     }
 

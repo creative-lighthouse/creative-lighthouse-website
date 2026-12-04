@@ -63,6 +63,7 @@ Manuell startbar unter Actions → „Deploy to Server“ → „Run workflow“
 
 - SSH-Schlüssel: Organisations-Secret `DEPLOY_KEY`; Server und Zielordner stehen oben im Workflow (`DEPLOY_HOST`, `DEPLOY_PATH`).
 - Nicht überschrieben werden `.env`, `public/assets/` (Uploads aus dem CMS) und `vendor/` (wird per composer aktualisiert).
+- Beta: Unter Settings ist „Vor Suchmaschinen verbergen“ angehakt (meta robots + Header `X-Robots-Tag: noindex, nofollow`, `App\Extensions\SiteConfigExtension`). Zum Start den Haken entfernen.
 - Einmalig auf dem Server: Zielordner mit `.env` anlegen (`SS_ENVIRONMENT_TYPE="live"`, Datenbank, `SS_BASE_URL`) und die Domain auf `<Zielordner>/public` zeigen lassen.
 
 ## Build
