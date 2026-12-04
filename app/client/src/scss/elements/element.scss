@@ -1,0 +1,42 @@
+@use "../variables" as *;
+
+// Gemeinsame Basis für alle Elemental-Blöcke (ElementHolder.ss)
+.element {
+    position: relative;
+    isolation: isolate;
+
+    > .section {
+        position: relative;
+        z-index: 2;
+        padding-block: calc(var(--section-space) / 2);
+    }
+
+    // Abschnitte mit eigenem Hintergrund brauchen mehr Luft
+    &:not(.section-style--default) > .section {
+        padding-block: var(--section-space);
+    }
+}
+
+.section-style--soft {
+    background: var(--brand-soft);
+}
+
+.section-style--dark {
+    @include on-dark;
+    background: var(--c-ink);
+}
+
+.section-style--brand {
+    @include on-dark;
+    background: var(--brand-gradient);
+}
+
+.section_title {
+    max-width: 18ch;
+}
+
+.section_intro {
+    max-width: 60ch;
+    margin-bottom: 48px;
+    color: var(--c-ink-soft);
+}

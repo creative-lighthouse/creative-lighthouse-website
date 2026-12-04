@@ -3,46 +3,44 @@
     <head>
         <% base_tag %>
         $MetaTags(false)
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <meta charset="utf-8">
-        <title>$Title - $SiteConfig.Title</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title><% if not $Area %>$SiteConfig.Title<% else_if $Area.ID == $ID %>$Title<% else %>$Title – $Area.Title<% end_if %></title>
+        <meta name="theme-color" content="<% if $SiteTheme == "collective" %>#A80D62<% else_if $SiteTheme == "verein" %>#02465B<% else %>#F4F2EE<% end_if %>">
+
+        <%-- Inhalte werden erst ausgeblendet, wenn JS läuft (Fallback nach 3 s). Dazu die Seitenwechsel-Logik. --%>
+        <% include ViewTransitionScript %>
+
+        <%-- Links beim Darüberfahren vorab laden: Seitenwechsel und Übergänge starten schneller --%>
+        <script type="speculationrules">
+            {"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin/*"}}, {"not": {"href_matches": "/Security/*"}}]}, "eagerness": "moderate"}]}
+        </script>
+
         $ViteClient.RAW
         <link rel="stylesheet" href="$Vite("app/client/src/scss/main.scss")">
 
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:site" content="{$Title}" />
-        <meta name="twitter:url" content="{$Link}" />
         <meta name="twitter:title" content="{$Title} - {$SiteConfig.Title}" />
-        <meta name="twitter:description" content="{$Title}" />
         <meta name="twitter:image" content="app/client/images/SocialImage.png" />
-
         <meta property="og:type" content="website" />
         <meta property="og:title" content="{$Title} - {$SiteConfig.Title}" />
-        <meta property="og:description" content="{$Title}" />
         <meta property="og:site_name" content="{$SiteConfig.Title}" />
-        <meta property="og:url" content="{$Link}" />
+        <meta property="og:url" content="{$AbsoluteLink}" />
         <meta property="og:image" content="app/client/images/SocialImage.png" />
 
         <link rel="icon" href="favicon.ico" sizes="any" />
         <link rel="icon" type="image/svg+xml" href="_resources/app/client/icons/cl_logo.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="_resources/app/client/icons/favicon_32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="_resources/app/client/icons/favicon_16.png" />
-        <link rel="apple-touch-icon" sizes="120x120" href="_resources/app/client/icons/apple_touch_icon_120.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="_resources/app/client/icons/apple_touch_icon_180.png" />
-        <link rel="mask-icon" href="_resources/app/client/icons/safari-pinned-tab.svg" color="#C4195F" />
-        <meta name="msapplication-TileColor" content="#C4195F" />
     </head>
-    <body>
-        <div class="area_header">
-            <% include Header %>
-        </div>
-        <main class="area_content main">
-                $Layout
+    <body data-theme="$SiteTheme" class="theme--$SiteTheme">
+        <a class="skiplink" href="#main">Zum Inhalt springen</a>
+        <% include Header %>
+        <main id="main" class="main">
+            $Layout
         </main>
+        <% include Footer %>
         <script type="module" src="$Vite("app/client/src/js/main.js")"></script>
-        <div class="area_footer">
-            <% include Footer %>
-        </div>
     </body>
 </html>

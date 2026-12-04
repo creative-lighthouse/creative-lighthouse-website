@@ -1,0 +1,60 @@
+@use "../variables" as *;
+
+.button {
+    --btn-bg: var(--c-ink);
+    --btn-fg: var(--c-white);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 26px;
+    border-radius: var(--radius-pill);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1;
+    overflow: hidden;
+    isolation: isolate;
+    transition: color 0.4s var(--ease-out);
+
+    // Farbverlauf, der beim Hover von unten hereinläuft
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--brand-gradient);
+        transform: translateY(101%);
+        transition: transform 0.5s var(--ease-out);
+    }
+
+    &:hover::before { transform: none; }
+
+    .button_icon {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.4s var(--ease-out);
+    }
+
+    &:hover .button_icon { transform: translateX(4px); }
+
+    &.button--light {
+        --btn-bg: var(--c-white);
+        --btn-fg: var(--c-ink);
+
+        &:hover { color: var(--c-white); }
+    }
+
+    &.button--ghost {
+        --btn-bg: transparent;
+        --btn-fg: currentColor;
+        padding: 12px 0;
+
+        &::before { display: none; }
+    }
+}
+
+// Alte Klasse aus dem Template – auf den neuen Button umgeleitet
+.link--button { @extend .button; }

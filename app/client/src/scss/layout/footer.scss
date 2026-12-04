@@ -1,54 +1,117 @@
 @use "../variables" as *;
 
-footer {
-    display: block;
-    margin-top: 80px;
-    padding: 37px 20px;
-    flex-direction: column;
-    background-color: var(--ColorSecondary);
+.footer {
+    @include on-dark;
+    position: relative;
+    padding: clamp(64px, 10vw, 120px) 0 32px;
+    background: var(--c-ink);
+    overflow: hidden;
+    isolation: isolate;
 }
 
-.footer_content {
-    max-width: var(--MaxWidth);
-    margin-right: auto;
-    margin-left: auto;
-    justify-content: space-between;
-    flex: 1;
+// Lichtkegel in Bereichsfarbe
+.footer_glow {
+    position: absolute;
+    z-index: -1;
+    top: -40%;
+    right: -15%;
+    width: 70vw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--brand-from) 45%, transparent), transparent 70%);
+    filter: blur(20px);
+    opacity: 0.22;
+}
 
-    a {
-        color: var(--ColorWhite);
+// Designelement des Bereichs (Strahlen / Kreise) groß hinter dem Lichtkegel
+// Designelement des Bereichs: Leuchtturm wächst aus der Unterkante, darum Kreise bzw. Strahlen
+.footer_motif {
+    position: absolute;
+    z-index: -1;
+    right: -2%;
+    bottom: -10px;
+    width: clamp(300px, 36vw, 560px);
+    pointer-events: none;
+
+    // Bewusst zurückhaltend, damit das Footermenü ruhig lesbar bleibt
+    .motif {
+        overflow: hidden;
+        color: color-mix(in srgb, var(--brand-from) 35%, white);
+        opacity: 0.07;
     }
+
+    @include media(max-desktop) {
+        right: -12%;
+    }
+}
+
+.footer_inner {
+    display: grid;
+    gap: 48px;
 
     @include media(desktop) {
-        display: flex;
+        grid-template-columns: 1.4fr 1fr;
+        align-items: end;
     }
 }
 
-.footer_text {
-    color: var(--ColorWhite);
-    font-size: 17px;
-    text-decoration: none;
-}
-
-.footer_menu_list {
-    justify-content: flex-start;
+.footer_claim {
     margin: 0;
-    padding: 20px 0;
-
-    @include media(desktop) {
-        display: flex;
-        padding:0;
-    }
+    font-family: var(--font-brand);
+    font-weight: 700;
+    font-size: clamp(2.2rem, 5vw, 4.4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
 }
 
-.footer_menu_item {
+.footer_cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 32px;
+}
+
+.footer_heading {
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--c-ink-soft);
+}
+
+.footer_list {
+    margin: 0;
+    padding: 0;
     list-style: none;
 
-    @include media(desktop) {
-        padding: 0 20px;
-    }
+    li { margin: 6px 0; }
 
     a {
-        text-decoration: none;
+        transition: color 0.3s, padding 0.4s var(--ease-out);
+
+        &:hover { padding-left: 6px; color: var(--brand-from); }
+    }
+}
+
+.footer_bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: 64px;
+    padding-top: 24px;
+    font-size: 0.85rem;
+    color: var(--c-ink-soft);
+}
+
+.footer_legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+
+    a {
+        transition: color 0.3s;
+
+        &:hover { color: var(--c-white); }
     }
 }

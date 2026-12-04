@@ -1,0 +1,63 @@
+@use "../variables" as *;
+
+// Datenschutz & Impressum (App/Pages/Layout/LegalPage.ss)
+.legal {
+    padding-block: clamp(48px, 7vw, 96px) var(--section-space);
+}
+
+.legal_title {
+    margin-bottom: 0.4em;
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+
+// Sprungmarken als kleine Pillen
+.legal_toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    a {
+        padding: 8px 16px;
+        border: 1px solid var(--c-line);
+        border-radius: var(--radius-pill);
+        font-size: 0.9rem;
+        transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+
+        &:hover {
+            border-color: transparent;
+            background: var(--c-ink);
+            color: var(--c-white);
+        }
+    }
+}
+
+.legal_section {
+    padding-top: clamp(40px, 6vw, 72px);
+    scroll-margin-top: var(--header-height);
+
+    & + & {
+        margin-top: clamp(40px, 6vw, 72px);
+        border-top: 1px solid var(--c-line);
+    }
+
+    h2 { margin-bottom: 0.6em; }
+
+    h3 {
+        margin: 1.6em 0 0.4em;
+        font-size: 1.05rem;
+    }
+}
+
+.legal_missing {
+    padding: 16px 20px;
+    border-radius: var(--radius-s);
+    background: var(--brand-soft);
+}
+
+.legal_date {
+    margin-top: 2em;
+    font-size: 0.9rem;
+    color: var(--c-ink-soft);
+}

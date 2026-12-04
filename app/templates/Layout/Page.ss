@@ -1,10 +1,8 @@
 $ElementalArea
 <% if $Form %>
-    <div class="section section--imagetext">
-        <div class="section_content">
-            <div class="section_content_text">
-                $Form
-            </div>
+    <div class="section">
+        <div class="section_content container">
+            $Form
         </div>
     </div>
 <% end_if %>

@@ -1,0 +1,95 @@
+@use "../variables" as *;
+
+// Bereichs-Umschalter (Figma: graue Pille, aktive Option schwarz)
+.switch {
+    position: relative;
+    display: inline-flex;
+    padding: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--c-muted);
+    isolation: isolate;
+    // Bleibt beim Seitenwechsel stehen, während die neue Seite einblendet
+    view-transition-name: area-switch;
+
+    @include media(max-smartphone) {
+        padding: 4px;
+    }
+}
+
+.switch_option {
+    position: relative;
+    z-index: 1;
+    padding: 9px 20px;
+    border-radius: var(--radius-pill);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--c-ink);
+    transition: color 0.3s var(--ease-out), background-color 0.3s var(--ease-out);
+
+    // Die schwarze Pille sitzt per CSS direkt auf der aktiven Option – kein JS nötig,
+    // daher ist sie auch im ersten Bild einer neuen Seite (View Transition) schon da
+    &.is-active {
+        background: var(--c-ink);
+        color: var(--c-white);
+    }
+
+    // Während des Gleitens (js/modules/area-switch.js) übernimmt .switch_indicator die Pille
+    .switch.is-switching &.is-active {
+        background: transparent;
+        color: var(--c-ink);
+    }
+
+    .switch.is-switching &.is-target {
+        color: var(--c-white);
+    }
+
+    // Kleiner Farbpunkt des Zielbereichs (absolut, damit der Text zentriert bleibt)
+    &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 8px;
+        width: 6px;
+        height: 6px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--dot-from), var(--dot-to));
+        transform: scale(0);
+        transition: transform 0.35s var(--ease-out);
+    }
+
+    &:hover::before,
+    &.is-target::before {
+        transform: scale(1);
+    }
+
+    &[data-target-theme="collective"] { --dot-from: #FF3131; --dot-to: #890074; }
+    &[data-target-theme="verein"] { --dot-from: #06C500; --dot-to: #000589; }
+
+    @include media(max-smartphone) {
+        padding: 8px 14px;
+        font-size: 0.8rem;
+    }
+}
+
+// Gleitende Pille, nur während des Klicks sichtbar (Position/Breite animiert js/modules/area-switch.js)
+.switch_indicator {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    border-radius: var(--radius-pill);
+    background: var(--c-ink);
+    pointer-events: none;
+    visibility: hidden;
+
+    .switch.is-switching & { visibility: visible; }
+}
+
+// Landingpage (keine aktive Option): die Pille erscheint unter der Option, über der die Maus ist
+.switch:not(.has-active) .switch_option:hover {
+    background: var(--c-ink);
+    color: var(--c-white);
+}

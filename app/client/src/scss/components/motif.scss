@@ -1,0 +1,106 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Designelement aus den Logos (Includes/MotifShapes.ss)
+// Collective: Lichtstrahlen, die pulsieren · Verein: Kreisbögen, die wie ein Signal nach außen laufen
+// Farbe über `color` (currentColor), Sichtbarkeit über das Theme.
+// ---------------------------------------------------------------------------
+
+.motif {
+    display: block;
+    overflow: visible;
+    color: var(--brand);
+}
+
+.motif_ray,
+.motif_tower { fill: currentColor; }
+
+// Leuchtturm nur in Bereichen (Landingpage: kein Motiv)
+.motif_tower { display: none; }
+[data-theme="collective"] .motif_tower,
+[data-theme="verein"] .motif_tower { display: inline; }
+
+.motif_ring path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+// Nur das Motiv des jeweiligen Bereichs zeigen (Landingpage: keins)
+.motif_rays,
+.motif_rings { display: none; }
+
+[data-theme="collective"] .motif_rays,
+[data-theme="verein"] .motif_rings { display: inline; }
+
+// Strahlen: einzeln aufblitzen
+.motif_ray {
+    transform-box: view-box;
+    transform-origin: 0 0;
+
+    @include motion-safe {
+        animation: motif-ray 3.6s var(--ease-in-out) infinite;
+    }
+
+    @for $i from 1 through 6 {
+        &--#{$i} { animation-delay: #{($i - 1) * -0.6}s; }
+    }
+}
+
+// In der Leuchtturm-Szene sitzt das Motiv in einer verschobenen Gruppe → dort um die eigene Mitte skalieren
+.scene_motif .motif_ray {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+@keyframes motif-ray {
+    0%, 100% { opacity: 0.35; scale: 0.88; }
+    50% { opacity: 1; scale: 1; }
+}
+
+// Kreise: laufen wie ein Leuchtfeuer-Signal nach außen
+.motif_ring {
+    transform-box: fill-box;
+    transform-origin: center;
+
+    @include motion-safe {
+        animation: motif-ring 4s var(--ease-out) infinite;
+    }
+
+    @for $i from 1 through 4 {
+        &--#{$i} { animation-delay: #{($i - 1) * 0.35}s; }
+    }
+}
+
+@keyframes motif-ring {
+    0% { opacity: 0; scale: 0.9; }
+    20% { opacity: 1; }
+    60%, 100% { opacity: 0.15; scale: 1.04; }
+}
+
+// Als Dekoration in Elemental-Blöcken ("Designelement anzeigen" im CMS)
+.element:has(> .element_motif) { overflow: clip; }
+
+.element_motif {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    right: calc(var(--gutter) * -0.5);
+    margin-top: calc(clamp(220px, 34vw, 520px) * -0.5);
+    width: clamp(220px, 34vw, 520px);
+    opacity: 0.16;
+    pointer-events: none;
+
+    .section-style--dark &,
+    .section-style--brand & {
+        color: var(--c-white);
+        opacity: 0.22;
+    }
+
+    @include media(max-medium) {
+        width: 200px;
+        margin-top: -100px;
+        opacity: 0.1;
+    }
+}

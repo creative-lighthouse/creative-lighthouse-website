@@ -1,0 +1,179 @@
+@use "variables" as *;
+
+// ---------------------------------------------------------------------------
+// Cross-Document View Transitions (Chrome, Edge, Safari 18.2+)
+// Andere Browser navigieren ganz normal – ohne Fehler.
+// ---------------------------------------------------------------------------
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.7s;
+    animation-timing-function: $ease-in-out;
+}
+
+// --- Inhalt ---
+// Die Gesamtseite (root) wird nur überblendet und bewegt sich nicht – so bleibt die Menüleiste
+// auch dann stehen, wenn ein Browser sie nicht separat erfasst. Gleiten tut nur <main> (page-main):
+// die alte Seite blendet aus, die neue kommt von unten (zurück: von oben). Sie gleitet nie unter die Menüleiste.
+::view-transition-old(root) {
+    animation: vt-fade-out 0.3s ease both;
+}
+
+::view-transition-new(root) {
+    animation: vt-fade-in 0.3s ease both;
+}
+
+::view-transition-group(page-main) {
+    animation-duration: 0.6s;
+}
+
+::view-transition-old(page-main) {
+    animation: vt-fade-out 0.25s ease both;
+}
+
+::view-transition-new(page-main) {
+    animation: vt-content-in 0.6s $ease-out 0.1s both;
+}
+
+html[data-vt-dir="back"]::view-transition-new(page-main) {
+    animation-name: vt-content-in-back;
+}
+
+@keyframes vt-content-in { from { opacity: 0; translate: 0 40px; } }
+@keyframes vt-content-in-back { from { opacity: 0; translate: 0 -24px; } }
+
+// --- Menüleiste bleibt stehen: nicht überblenden, nur Größe/Position angleichen ---
+::view-transition-group(site-header) {
+    z-index: 1;
+}
+
+::view-transition-old(site-header) {
+    animation: none;
+    opacity: 0;
+}
+
+::view-transition-new(site-header) {
+    animation: none;
+}
+
+// Aktiver Menüpunkt: der Unterstrich gleitet hinüber
+::view-transition-group(nav-active) {
+    z-index: 2;
+    animation-duration: 0.55s;
+    animation-timing-function: $ease-out;
+}
+
+// Logo und Umschalter über der Menüleiste
+::view-transition-group(brand-logo),
+::view-transition-group(area-switch) {
+    z-index: 2;
+}
+
+::view-transition-old(area-switch) {
+    animation: none;
+    opacity: 0;
+}
+
+::view-transition-new(area-switch) {
+    animation: none;
+}
+
+// --- Morph "Karte wird zur Seite" (data-vt-morph → data-vt-morph-target) ---
+// Beide Schnappschüsse füllen die wandernde Fläche, statt verzerrt zu werden
+::view-transition-group(vt-morph) {
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+    overflow: clip;
+    border-radius: var(--radius-m);
+}
+
+::view-transition-old(vt-morph),
+::view-transition-new(vt-morph) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+}
+
+::view-transition-old(vt-morph) {
+    animation: vt-fade-out 0.35s ease both;
+}
+
+::view-transition-new(vt-morph) {
+    animation: vt-fade-in 0.45s ease 0.15s both;
+}
+
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+// --- Bereichswechsel über den Umschalter: neue Seite wächst kreisförmig aus dem Klickpunkt ---
+html[data-vt="circle"] {
+    &::view-transition-old(root) {
+        animation: none;
+    }
+
+    &::view-transition-new(root) {
+        animation: vt-circle 0.9s $ease-in-out both;
+    }
+
+    // Die Menüleiste wird vom selben Kreis ausgetauscht: außerhalb steht noch die alte (mit altem Logo),
+    // innerhalb erscheint die neue. Logo und Menü-Unterstrich sind dabei Teil der Leiste statt eigener Ebenen
+    // (data-vt wird auch auf der alten Seite gesetzt, js/modules/area-switch.js). Das Logo startet im Zustand
+    // des alten Bereichs und morpht im Kreis in den neuen (layout/brand-logo.scss).
+    .brand-logo,
+    .header_link_bar { view-transition-name: none !important; }
+
+    &::view-transition-group(site-header) {
+        animation-duration: 0.9s;
+    }
+
+    // Die alte Leiste bekommt ein mitwachsendes Loch, weil die Leiste oben transparent ist –
+    // sonst lägen im Kreis altes und neues Logo übereinander
+    &::view-transition-old(site-header) {
+        animation: vt-circle-hole 0.9s $ease-in-out both;
+        opacity: 1;
+        mask-image: radial-gradient(circle at var(--vt-x, 50%) var(--vt-y, 0), transparent var(--vt-r), #000 calc(var(--vt-r) + 1px));
+    }
+
+    &::view-transition-new(site-header) {
+        animation: vt-circle 0.9s $ease-in-out both;
+    }
+
+    // Inhalt ist hier Teil der Seite im Kreis
+    .main { view-transition-name: none; }
+}
+
+@property --vt-r {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes vt-circle-hole {
+    from { --vt-r: 0px; }
+    to { --vt-r: 150vmax; }
+}
+
+@keyframes vt-circle {
+    from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); }
+    to { clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
+// Überschriften, die per JS in Wörter zerlegt werden, bis dahin nicht zeigen (kein Flackern)
+.js [data-split]:not(.is-split) {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js [data-split]:not(.is-split) { visibility: visible; }
+}

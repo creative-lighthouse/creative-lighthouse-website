@@ -2,3 +2,8 @@
 @use "normalize";
 @use "variables" as *;
 @use "typography";
+
+body {
+    background: #fff;
+    padding: 12px;
+}

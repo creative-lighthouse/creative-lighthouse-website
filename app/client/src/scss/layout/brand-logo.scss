@@ -1,0 +1,107 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Morphendes Logo in der Menüleiste (Includes/BrandLogo.ss)
+// Das SVG enthält Strahlen (Collective) und Kreisbögen (Verein). Das Theme bestimmt,
+// welche Teile zu sehen sind; Farben laufen über registrierte Custom Properties,
+// damit sie animierbar sind.
+//
+// Beim Wechsel über den Umschalter setzt Page.ss kurz html[data-mark-from="…"]:
+// Das Logo startet im Zustand des alten Bereichs und morpht dann in den neuen.
+// ---------------------------------------------------------------------------
+
+@property --logo-a {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #FF3131;
+}
+
+@property --logo-b {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #000589;
+}
+
+@property --bl-ink {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #151515;
+}
+
+$morph: 0.7s;
+
+@mixin state-collective {
+    --logo-a: #FF3131;
+    --logo-b: #890074;
+    --bl-ink: #A80D62;
+
+    // Strahlen fahren aus, nachdem die Kreise verschwunden sind
+    .logo_rays { opacity: 1; scale: 1 1; transition-delay: 0.3s; }
+    .logo_arc { opacity: 0; stroke-dashoffset: 1; transition-delay: 0s; }
+    .logo_suffix--clc { opacity: 1; transition-delay: 0.35s; }
+    .logo_suffix--clv { opacity: 0; transition-delay: 0s; }
+}
+
+@mixin state-verein {
+    --logo-a: #06C500;
+    --logo-b: #000589;
+    --bl-ink: #02465B;
+
+    // Kreise zeichnen sich, nachdem die Strahlen eingefahren sind
+    .logo_rays { opacity: 0; scale: 0 1; transition-delay: 0s; }
+    .logo_arc { opacity: 1; stroke-dashoffset: 0.5; transition-delay: 0.3s; }
+    .logo_suffix--clc { opacity: 0; transition-delay: 0s; }
+    .logo_suffix--clv { opacity: 1; transition-delay: 0.35s; }
+}
+
+.brand-logo {
+    view-transition-name: brand-logo;
+    transition: --logo-a 1s var(--ease-in-out), --logo-b 1s var(--ease-in-out), --bl-ink 1s var(--ease-in-out);
+
+    .logo_stop-a { stop-color: var(--logo-a); }
+    .logo_stop-b { stop-color: var(--logo-b); }
+
+    .logo_rays {
+        transform-box: fill-box;
+        transition: opacity $morph var(--ease-out), scale $morph var(--ease-out);
+    }
+
+    // Strahlen wachsen aus dem Leuchtturm heraus
+    .logo_rays--l { transform-origin: right center; }
+    .logo_rays--r { transform-origin: left center; }
+
+    // Kreisbögen: Pfad läuft hin und zurück → Offset 1 = unsichtbar, 0.5 = vollständig
+    .logo_arc {
+        stroke-dasharray: 1;
+        transition: opacity 0.4s, stroke-dashoffset 0.9s var(--ease-out);
+    }
+
+    .logo_suffix { transition: opacity 0.5s; }
+
+    @media (prefers-reduced-motion: reduce) {
+        &,
+        * { transition: none !important; }
+    }
+}
+
+[data-theme="collective"] .brand-logo { @include state-collective; }
+[data-theme="verein"] .brand-logo { @include state-verein; }
+
+// Startzustand beim Ankommen nach einem Bereichswechsel (ohne Transition, da erster Stil)
+html[data-mark-from="collective"] body .brand-logo { @include state-collective; }
+html[data-mark-from="verein"] body .brand-logo { @include state-verein; }
+
+// Hover: Strahlen bzw. Kreise leuchten kurz auf
+.header_brand:hover .brand-logo {
+    .logo_rays { scale: 1.12 1; transition-delay: 0s; }
+    .logo_arc { animation: logo-arc-ping 0.9s var(--ease-out); }
+}
+
+@keyframes logo-arc-ping {
+    0% { opacity: 1; }
+    40% { opacity: 0.3; }
+    100% { opacity: 1; }
+}
+
+// Mark nicht drehen (sonst laufen Strahlen und Mark auseinander)
+.brand-logo .logo_mark { transform: none !important; }

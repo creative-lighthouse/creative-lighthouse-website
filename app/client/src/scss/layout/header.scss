@@ -1,144 +1,194 @@
 @use "../variables" as *;
 
-header {
-    overflow: visible;
-    max-width: 100%;
-    background-color: var(--ColorPrimaryLight);
-    width: 100%;
-    filter: none;
+// Fest am oberen Rand; beim Scrollen wird nur die Höhe kleiner. Der Platz darunter kommt aus base.scss (body padding-top),
+// damit sich der Inhalt beim Verkleinern nicht verschiebt.
+.header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: var(--header-height);
+    background: color-mix(in srgb, var(--c-bg) 0%, transparent);
+    transition:
+        height 0.5s var(--ease-out),
+        background-color 0.5s var(--ease-out),
+        box-shadow 0.5s var(--ease-out);
+    view-transition-name: site-header;
 
-    .header_nav{
-        max-width: var(--MaxWidth);
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin: 0 auto;
-
-        .nav_brand{
-            height: var(--HeaderHeight);
-            width: auto;
-            padding: 10px;
-
-            img {
-                height: 100%;
-            }
-
-            @include media(max-desktop) {
-                display: block;
-            }
-        }
-
-        .nav_menu{
-            .nav_link {
-                text-decoration: none;
-                display: inline-block;
-                margin: 10px 0;
-                padding: 10px 30px;
-                color: var(--ColorPrimary);
-                text-align: center;
-
-                &:hover {
-                    background-color: var(--ColorPrimaryDark);
-                    color: var(--ColorWhite);
-                }
-
-                &:active {
-                    background-color: var(--ColorPrimaryDark);
-                }
-
-                &:focus {
-                    background-color: var(--ColorPrimaryLight);
-                    color: var(--ColorWhite);
-                }
-
-                &.nav_link--active {
-                    background-color: var(--ColorPrimaryDark);
-                    color: var(--ColorWhite);
-                }
-            }
-
-            @include media(max-medium) {
-                position: absolute;
-                display: flex;
-                flex-direction: column;
-                top: var(--HeaderHeight);
-                left: 0;
-                width: 100%;
-                max-height: 0;
-                opacity: 0;
-                overflow: hidden;
-                transition: max-height 0.2s ease-out, opacity 0.3s ease-out;
-                background-color: var(--ColorPrimaryLight);
-
-                .nav_link{
-                    margin: 0;
-                    padding: 20px 30px;
-                }
-
-                .body--show & {
-                    max-height: 100vh;
-                    opacity: 1;
-                }
-            }
-        }
-
-        .nav_button{
-            display: none;
-
-            @include media(max-medium) {
-                display: inline-block;
-                position: relative;
-                top: 0px;
-                right: 20px;
-                width: 50px;
-                height: 50px;
-                cursor: pointer;
-
-                .bar1, .bar2, .bar3, .bar4 {
-                    width: 35px;
-                    height: 5px;
-                    background-color: var(--ColorPrimary);
-                    transition: 0.4s;
-                    position: absolute;
-                }
-
-                .bar1{
-                    top: 6px;
-
-                    .body--show & {
-                        opacity: 0;
-                    }
-                }
-
-                .bar2{
-                    top: 18px;
-
-                    .body--show & {
-                        opacity: 1;
-                        transform-origin: center;
-                        transform: rotate(45deg);
-                    }
-                }
-
-                .bar3{
-                    opacity: 0;
-                    top: 18px;
-
-                    .body--show &{
-                        opacity: 1;
-                        transform-origin: center;
-                        transform: rotate(-45deg);
-                    }
-                }
-
-                .bar4{
-                    top: 30px;
-
-                    .body--show &{
-                        opacity: 0;
-                    }
-                }
-            }
-        }
+    &.is-scrolled {
+        height: 76px;
+        background: color-mix(in srgb, var(--c-bg) 82%, transparent);
+        backdrop-filter: blur(18px) saturate(1.4);
+        box-shadow: 0 1px 0 var(--c-line);
     }
+}
+
+.header_inner {
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 3vw, 40px);
+    height: 100%;
+    max-width: calc(var(--max-width) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.header_brand {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    margin-right: auto;
+    transition: height 0.5s var(--ease-out), opacity 0.3s;
+
+    .is-scrolled & { height: 48px; }
+
+    &:hover { opacity: 0.85; }
+
+    .logo {
+        height: 100%;
+        width: auto;
+        // Das Logo ist 14764×5000 → Seitenverhältnis fix halten
+        aspect-ratio: 14764 / 5000;
+        overflow: visible;
+        flex-shrink: 0;
+    }
+
+    // Auf kleinen Screens nur das Leuchtturm-Icon zeigen (linkes Drittel des Logos)
+    @include media(max-medium) {
+        height: 46px;
+        width: 46px;
+        overflow: hidden;
+
+        .brand-neutral_text { display: none; }
+    }
+}
+
+// Logo-Mark: kleiner Lichtblitz beim Hover
+.logo_mark {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.6s var(--ease-out);
+
+    .header_brand:hover & { transform: rotate(-6deg) scale(1.04); }
+}
+
+// Neutrales Logo auf der Landingpage: Leuchtturm-Mark mit wanderndem Verlauf beider Bereiche
+.brand-neutral {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+}
+
+.brand-neutral_mark {
+    height: 100%;
+    aspect-ratio: 1;
+    background: linear-gradient(120deg, #FF3131, #890074, #000589, #06C500, #FF3131) 0 0 / 300% 300%;
+    mask: url("@/images/cl-mark.svg") center / contain no-repeat;
+    animation: brand-shift 12s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+.brand-neutral_text {
+    font-family: var(--font-brand);
+    font-weight: 800;
+    font-size: 1.05rem;
+    line-height: 0.95;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+}
+
+@keyframes brand-shift {
+    to { background-position: 300% 0; }
+}
+
+// Hauptnavigation
+.header_nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 2vw, 24px);
+
+    @include media(max-medium) {
+        position: fixed;
+        inset: 0 0 auto 0;
+        top: 0;
+        z-index: -1;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: calc(var(--header-height) + 24px) var(--gutter) 40px;
+        background: var(--c-bg);
+        box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.25);
+        clip-path: inset(0 0 100% 0);
+        transition: clip-path 0.6s var(--ease-in-out);
+
+        .is-open & { clip-path: inset(0 0 0 0); }
+    }
+}
+
+.header_link {
+    position: relative;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 6px 0;
+
+    @include media(max-medium) {
+        font-family: var(--font-brand);
+        font-size: 2rem;
+        font-weight: 700;
+    }
+}
+
+// Unterstrich als eigenes Element: Der aktive gleitet beim Seitenwechsel zum neuen Menüpunkt (motion.scss)
+.header_link_bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--brand-gradient);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease-out);
+
+    .header_link:hover &,
+    .header_link.is-active & {
+        transform: scaleX(1);
+        transform-origin: left;
+    }
+
+    .header_link.is-active & {
+        @include media(medium) { view-transition-name: nav-active; }
+    }
+}
+
+// Burger (nur mobil)
+.header_burger {
+    display: none;
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--c-muted);
+    cursor: pointer;
+
+    > span:not(.sr-only) {
+        position: absolute;
+        left: 13px;
+        right: 13px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--c-ink);
+        transition: transform 0.4s var(--ease-out);
+
+        &:nth-child(1) { top: 18px; }
+        &:nth-child(2) { top: 24px; }
+    }
+
+    .is-open & > span:nth-child(1) { transform: translateY(3px) rotate(45deg); }
+    .is-open & > span:nth-child(2) { transform: translateY(-3px) rotate(-45deg); }
+
+    @include media(max-medium) { display: block; }
 }

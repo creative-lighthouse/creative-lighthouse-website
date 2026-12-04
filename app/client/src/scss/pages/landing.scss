@@ -1,0 +1,236 @@
+@use "../variables" as *;
+
+.landing {
+    position: relative;
+    min-height: calc(100svh - var(--header-height));
+    padding-bottom: clamp(32px, 6vw, 72px);
+    overflow: hidden;
+    isolation: isolate;
+    --particle-1: #FF3131;
+    --particle-2: #06C500;
+}
+
+// Lichtkegel hinter der Überschrift: dreht sich langsam wie ein Leuchtturm
+.landing_beam {
+    position: absolute;
+    z-index: -1;
+    top: 20%;
+    left: 50%;
+    width: 180vmax;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background:
+        conic-gradient(from 0deg,
+            transparent 0deg,
+            rgba(255, 49, 49, 0.14) 10deg,
+            transparent 28deg,
+            transparent 180deg,
+            rgba(6, 197, 0, 0.12) 190deg,
+            transparent 208deg);
+    mask: radial-gradient(closest-side, black 10%, transparent 75%);
+
+    @include motion-safe {
+        animation: beam-rotate 22s linear infinite;
+    }
+}
+
+.landing_intro {
+    position: relative;
+    z-index: 2;
+    padding-top: clamp(16px, 3vh, 48px);
+    padding-bottom: clamp(28px, 4vh, 56px);
+    text-align: center;
+
+    .kicker { justify-content: center; }
+}
+
+.landing_title {
+    margin: 0 auto 0.35em;
+    font-size: clamp(2.8rem, min(8vw, 11vh), 7rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+}
+
+.landing_text {
+    max-width: 52ch;
+    margin: 0 auto;
+    font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+    color: var(--c-ink-soft);
+}
+
+// ---------------------------------------------------------------------------
+// Portale
+// ---------------------------------------------------------------------------
+.portals {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: clamp(12px, 1.6vw, 24px);
+    height: clamp(380px, 48vh, 600px);
+
+    @include media(max-medium) {
+        flex-direction: column;
+        height: auto;
+    }
+}
+
+.portal {
+    --mx: 50%;
+    --my: 50%;
+
+    position: relative;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    min-width: 0;
+    padding: clamp(28px, 3.5vw, 48px);
+    border-radius: var(--radius-l);
+    background: var(--c-surface);
+    overflow: hidden;
+    isolation: isolate;
+    box-shadow: 0 1px 0 var(--c-line), 0 40px 80px -60px rgba(0, 0, 0, 0.35);
+    transition:
+        flex-grow 0.8s var(--ease-out),
+        color 0.5s var(--ease-out),
+        box-shadow 0.6s var(--ease-out);
+
+    @include media(max-medium) {
+        min-height: 360px;
+    }
+
+    // Die eine Seite wächst, die andere tritt zurück
+    @include media(medium) {
+        .portals:has(.portal:hover) &:hover { flex-grow: 1.45; }
+        .portals:has(.portal:hover) &:not(:hover) { opacity: 0.9; }
+    }
+
+    &:hover,
+    &:focus-visible {
+        @include on-dark;
+        box-shadow: 0 50px 100px -50px color-mix(in srgb, var(--brand) 70%, transparent);
+    }
+}
+
+// Portale werden von js/modules/landing.js eingeblendet
+.js .portal { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .js .portal { opacity: 1; }
+}
+
+// Farbverlauf, der vom Mauszeiger aus aufgeht
+.portal_flood {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--brand-gradient);
+    clip-path: circle(0% at var(--mx) var(--my));
+    transition: clip-path 0.9s var(--ease-out);
+
+    .portal:hover &,
+    .portal:focus-visible & {
+        clip-path: circle(150% at var(--mx) var(--my));
+    }
+}
+
+.portal_image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: luminosity;
+    opacity: 0.35;
+    transform: scale(1.1);
+    transition: transform 1.2s var(--ease-out);
+
+    .portal:hover & { transform: scale(1); }
+}
+
+.portal_particles { z-index: 0; }
+
+.portal_logo {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: min(100%, 460px);
+    will-change: transform;
+
+    .logo {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+
+    .logo_mark {
+        transition: fill 0.4s;
+    }
+
+    // !important, weil die Logo-Farben als Inline-Style im SVG stehen
+    .portal:hover & .logo_mark,
+    .portal:focus-visible & .logo_mark {
+        fill: var(--c-white) !important;
+    }
+
+    // Die Bögen im e.V.-Logo sind Konturen, keine Flächen
+    .logo_arc {
+        transition: stroke 0.4s;
+    }
+
+    .portal:hover & .logo_arc,
+    .portal:focus-visible & .logo_arc {
+        stroke: var(--c-white) !important;
+    }
+
+    .logo_text {
+        transition: fill 0.4s;
+    }
+}
+
+.portal_body {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 44ch;
+    will-change: transform;
+}
+
+.portal_text {
+    font-size: 1.05rem;
+    color: var(--c-ink-soft);
+    transition: color 0.4s;
+}
+
+.portal_cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    align-self: flex-start;
+    padding: 14px 22px;
+    border-radius: var(--radius-pill);
+    background: var(--c-ink);
+    color: var(--c-white);
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: background-color 0.4s, color 0.4s;
+
+    svg {
+        width: 18px;
+        height: 18px;
+        transition: transform 0.4s var(--ease-out);
+    }
+
+    .portal:hover & {
+        background: var(--c-white);
+        color: var(--brand);
+
+        svg { transform: translateX(4px); }
+    }
+}
+
+@keyframes beam-rotate {
+    to { rotate: 360deg; }
+}

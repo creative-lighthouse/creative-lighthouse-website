@@ -1,20 +1,39 @@
-<header>
-    <div class="header_nav">
-        <a href="" class="nav_brand">
-            <img src="_resources/app/client/icons/cl_logo.svg" alt="$SiteConfig.Title">
+<header class="header" data-module="header">
+    <div class="header_inner">
+        <a href="<% if $Area %>$Area.Link<% else %>$BaseHref<% end_if %>" class="header_brand">
+            <% if $SiteTheme == "landing" %>
+                <span class="brand-neutral">
+                    <span class="brand-neutral_mark" aria-hidden="true"></span>
+                    <span class="brand-neutral_text">Creative<br>Lighthouse</span>
+                </span>
+            <% else %>
+                <%-- Ein Logo für beide Bereiche, damit es beim Wechsel morphen kann --%>
+                <% include BrandLogo ID="header", Label="{$Area.Title} – zur Startseite des Bereichs" %>
+            <% end_if %>
         </a>
-        <div class="nav_menu">
-            <% loop $Menu(1) %>
-                <% if $MenuPosition == "main" %>
-                    <a href="$Link" class="nav_link<% if $LinkOrSection == "section" %> nav_link--active<% end_if %>">$MenuTitle</a>
-                <% end_if %>
-            <% end_loop %>
-        </div>
-        <div class="nav_button" data-behaviour="toggle-menu">
-            <div class="bar1"></div>
-            <div class="bar2"></div>
-            <div class="bar3"></div>
-            <div class="bar4"></div>
-        </div>
+
+        <% if $AreaMenu %>
+            <nav class="header_nav" id="header-nav" aria-label="Hauptmenü">
+                <% loop $AreaMenu %>
+                    <a href="$Link" class="header_link<% if $LinkOrSection == "section" %> is-active<% end_if %>"<% if $isCurrent %> aria-current="page"<% end_if %>><span class="header_link_label">$MenuTitle</span><span class="header_link_bar" aria-hidden="true"></span></a>
+                <% end_loop %>
+            </nav>
+        <% end_if %>
+
+        <% if $AreaSwitch %>
+            <nav class="switch<% if $Area %> has-active<% end_if %>" data-module="area-switch" aria-label="Bereich wechseln">
+                <span class="switch_indicator" aria-hidden="true"></span>
+                <% loop $AreaSwitch %>
+                    <a href="$Link" class="switch_option<% if $Active %> is-active<% end_if %>" data-target-theme="$Theme"<% if $Active %> aria-current="true"<% end_if %>>$Title</a>
+                <% end_loop %>
+            </nav>
+        <% end_if %>
+
+        <% if $AreaMenu %>
+            <button class="header_burger" type="button" aria-controls="header-nav" aria-expanded="false" data-toggle-menu>
+                <span></span><span></span>
+                <span class="sr-only">Menü</span>
+            </button>
+        <% end_if %>
     </div>
 </header>

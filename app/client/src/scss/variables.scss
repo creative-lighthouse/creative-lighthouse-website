@@ -1,75 +1,104 @@
+@use "sass:map";
+
+// ---------------------------------------------------------------------------
+// Breakpoints
+// ---------------------------------------------------------------------------
+$breakpoints: (
+    smartphone: "(max-width: 480px)",
+    medium: "(min-width: 700px)",
+    desktop: "(min-width: 1000px)",
+    maxwidth: "(min-width: 1200px)",
+    max-medium: "(max-width: 699px)",
+    max-smartphone: "(max-width: 480px)",
+    max-desktop: "(max-width: 999px)",
+    max-maxwidth: "(max-width: 1199px)",
+);
+
 @mixin media($size) {
-    @if $size ==smartphone {
-        @media (max-width: 480px) {
+    @if map.has-key($breakpoints, $size) {
+        @media #{map.get($breakpoints, $size)} {
             @content;
         }
-    }
-
-    @else if $size ==medium {
-        @media (min-width: 700px) {
-            @content;
-        }
-    }
-
-    @else if $size ==desktop {
-        @media (min-width: 1000px) {
-            @content;
-        }
-    }
-
-    @else if $size ==maxwidth {
-        @media (min-width: 1200px) {
-            @content;
-        }
-    }
-
-    @else if $size ==max-medium {
-        @media (max-width: 700px) {
-            @content;
-        }
-    }
-
-    @else if $size ==max-smartphone {
-        @media (max-width: 480px) {
-            @content;
-        }
-    }
-
-    @else if $size ==max-desktop {
-        @media (max-width: 1000px) {
-            @content;
-        }
-    }
-
-    @else if $size ==max-maxwidth {
-        @media (max-width: 1200px) {
-            @content;
-        }
-    }
-
-    @else {
-        @error "Unknown media size: #{$size}. Please use one of the defined breakpoints: smartphone, medium, desktop, large, maxwidth, max-medium, max-smartphone, max-desktop, max-large, max-maxwidth.";
+    } @else {
+        @error "Unknown media size: #{$size}. Use one of: #{map.keys($breakpoints)}";
     }
 }
 
-body {
-    --ColorPrimary: #1E3755;
-    --ColorPrimaryLight: #466892;
-    --ColorPrimaryDark: #0f1d30;
-    --ColorSecondary: #C9A141;
-    --ColorSecondaryLight: #fad47a;
-    --ColorSecondaryDark: #806934;
+@mixin motion-safe {
+    @media (prefers-reduced-motion: no-preference) {
+        @content;
+    }
+}
 
-    --ColorBlack: #000000;
-    --ColorWhite: #FFFFFF;
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-    --ColorFont: #000000;
+// ---------------------------------------------------------------------------
+// Design Tokens
+// Farben der Bereiche stammen aus den Logos (CLc / CLev).
+// Jedes Element mit data-theme="…" bekommt seine eigene Farbwelt –
+// so funktionieren auch die beiden Portale auf der Landingpage.
+// ---------------------------------------------------------------------------
+:root {
+    --c-bg: #F4F2EE;
+    --c-surface: #FFFFFF;
+    --c-muted: #E8E5DF;
+    --c-ink: #151515;
+    --c-ink-soft: #55524D;
+    --c-line: rgba(21, 21, 21, 0.1);
+    --c-white: #FFFFFF;
 
-    --ColorButton: var(--ColorPrimary);
-    --ColorButtonHover: var(--ColorPrimaryDark);
-    --ColorButtonText: var(--ColorWhite);
+    --font-brand: "Metropolis", "Space Grotesk Variable", system-ui, sans-serif;
+    --font-ui: "Space Grotesk Variable", system-ui, sans-serif;
 
-    --MaxWidth: 1200px;
-    --MaxWidthContent: 980px;
-    --HeaderHeight: 120px;
+    --max-width: 1240px;
+    --max-width-narrow: 820px;
+    --gutter: clamp(20px, 5vw, 64px);
+    --radius-s: 12px;
+    --radius-m: 20px;
+    --radius-l: 32px;
+    --radius-pill: 999px;
+    --header-height: 120px;
+    --section-space: clamp(72px, 11vw, 160px);
+
+    --ease-out: #{$ease-out};
+    --ease-in-out: #{$ease-in-out};
+
+    @include media(max-desktop) {
+        --header-height: 84px;
+    }
+}
+
+[data-theme] {
+    --brand: var(--c-ink);
+    --brand-from: #FF3131;
+    --brand-to: #000589;
+    --brand-soft: var(--c-muted);
+    --brand-gradient: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+    --particle-1: var(--brand-from);
+    --particle-2: var(--brand-to);
+}
+
+[data-theme="collective"] {
+    --brand: #A80D62;
+    --brand-from: #FF3131;
+    --brand-to: #890074;
+    --brand-soft: #F6E4EA;
+}
+
+[data-theme="verein"] {
+    --brand: #02465B;
+    --brand-from: #06C500;
+    --brand-to: #000589;
+    --brand-soft: #E1EEEA;
+}
+
+// Typische Hintergründe für Abschnitte (im CMS unter "Gestaltung" wählbar)
+@mixin on-dark {
+    color: var(--c-white);
+    --logo-ink: var(--c-white);
+    --particle-1: rgba(255, 255, 255, 0.95);
+    --particle-2: var(--brand-from);
+    --c-line: rgba(255, 255, 255, 0.18);
+    --c-ink-soft: rgba(255, 255, 255, 0.75);
 }

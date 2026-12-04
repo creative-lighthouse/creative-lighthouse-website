@@ -1,0 +1,147 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Leuchtturm-Szene (Includes/LighthouseScene.ss)
+// Ebenen: Himmel → Wolken → Wasser → hinterer Lichtkegel → Leuchtturm/Felsen → Vordergrund → vorderer Lichtkegel
+// - Wolken ziehen langsam, Wellen wiegen sich, Gischt glitzert
+// - Die Lichtkegel kreisen wie bei einem echten Leuchtturm abwechselnd
+// - Um die Laterne leuchtet das Designelement des Bereichs (Strahlen bzw. Kreise)
+// - Beim Scrollen verschieben sich die Ebenen unterschiedlich stark (--scene-p, js/modules/scene.js)
+// Hinweis: In SVG entspricht 1px in CSS-Transforms einer SVG-Einheit (Bildbreite = 8000).
+// ---------------------------------------------------------------------------
+
+.scene {
+    --scene-sky-top: #4286CA;
+    --scene-sky-bottom: #9DB6C9;
+    --scene-beam-a: #2CE5FF;
+    --scene-beam-b: #C841FF;
+    --scene-p: 0;
+
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    [data-theme="collective"] & {
+        --scene-beam-a: #FF6A5A;
+        --scene-beam-b: #C1158C;
+    }
+
+    [data-theme="verein"] & {
+        --scene-beam-a: #3BE07A;
+        --scene-beam-b: #3A5BF0;
+    }
+}
+
+.scene_sky-top { stop-color: var(--scene-sky-top); }
+.scene_sky-bottom { stop-color: var(--scene-sky-bottom); }
+.scene_beam-a { stop-color: var(--scene-beam-a); }
+.scene_beam-b { stop-color: var(--scene-beam-b); }
+
+// Scroll-Parallax: hintere Ebenen bleiben stärker zurück
+.scene_layer--sky { translate: 0 calc(var(--scene-p) * 900px); }
+.scene_layer--clouds { translate: 0 calc(var(--scene-p) * 700px); }
+.scene_layer--water { translate: 0 calc(var(--scene-p) * 260px); }
+.scene_layer--beams { translate: 0 calc(var(--scene-p) * 220px); }
+.scene_layer--land { translate: 0 calc(var(--scene-p) * 200px); }
+
+// Wolken
+.scene_cloud {
+    @include motion-safe {
+        animation: scene-cloud 60s ease-in-out infinite alternate;
+    }
+
+    &--1 { animation-duration: 54s; --drift: -420px; }
+    &--2 { animation-duration: 71s; --drift: 380px; animation-delay: -20s; }
+    &--3 { animation-duration: 63s; --drift: -300px; animation-delay: -35s; }
+    &--4 { animation-duration: 82s; --drift: 520px; animation-delay: -10s; }
+    &--5 { animation-duration: 47s; --drift: -260px; animation-delay: -25s; }
+}
+
+@keyframes scene-cloud {
+    from { transform: translateX(0); }
+    to { transform: translateX(var(--drift, -300px)); }
+}
+
+// Wellen
+.scene_wave {
+    @include motion-safe {
+        animation: scene-wave 9s ease-in-out infinite alternate;
+    }
+
+    &:nth-child(2n) { animation-duration: 11s; animation-delay: -4s; --wave: -70px; }
+    &:nth-child(3n) { animation-duration: 13s; animation-delay: -7s; }
+}
+
+@keyframes scene-wave {
+    from { transform: translate(0, 0); }
+    to { transform: translate(var(--wave, 60px), 12px); }
+}
+
+.scene_foam {
+    @include motion-safe {
+        animation: scene-foam 5s ease-in-out infinite alternate;
+
+        & + & { animation-delay: -2.5s; }
+    }
+}
+
+@keyframes scene-foam {
+    from { opacity: 1; }
+    to { opacity: 0.55; }
+}
+
+// Lichtkegel: drehen sich leicht um die Laterne und leuchten abwechselnd auf
+.scene_beam {
+    transform-box: view-box;
+    transform-origin: 2095px 1062px;
+}
+
+.scene_beam--front {
+    opacity: 0.72;
+
+    @include motion-safe {
+        animation: scene-beam-front 9s ease-in-out infinite;
+    }
+}
+
+.scene_beam--back {
+    @include motion-safe {
+        animation: scene-beam-back 9s ease-in-out infinite;
+    }
+}
+
+@keyframes scene-beam-front {
+    0%, 100% { opacity: 0.75; transform: rotate(0deg) scaleY(1); }
+    50% { opacity: 0.25; transform: rotate(5deg) scaleY(0.82); }
+}
+
+@keyframes scene-beam-back {
+    0%, 100% { opacity: 0.55; transform: rotate(0deg) scaleY(0.85); }
+    50% { opacity: 1; transform: rotate(-4deg) scaleY(1.06); }
+}
+
+// Leuchten der Laterne
+.scene_glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    mix-blend-mode: screen;
+
+    @include motion-safe {
+        animation: scene-glow 4.5s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes scene-glow {
+    from { opacity: 0.55; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1.1); }
+}
+
+// Designelement um die Laterne
+.scene_motif {
+    color: #FFFFFF;
+
+    .motif_rays { opacity: 0.85; }
+    .motif_rings path { stroke-width: 3.5; }
+}
+
+.scene.is-paused * { animation-play-state: paused !important; }

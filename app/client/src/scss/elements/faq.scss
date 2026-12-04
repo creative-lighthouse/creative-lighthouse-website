@@ -1,0 +1,107 @@
+@use "../variables" as *;
+
+.faq {
+    display: grid;
+    gap: clamp(32px, 5vw, 80px);
+
+    @include media(desktop) {
+        grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+        align-items: start;
+    }
+}
+
+.faq_head {
+    @include media(desktop) {
+        position: sticky;
+        top: calc(var(--header-height) + 24px);
+    }
+}
+
+.faq_intro {
+    max-width: 40ch;
+    color: var(--c-ink-soft);
+}
+
+.faq_list {
+    border-top: 1px solid var(--c-line);
+}
+
+.faq_item {
+    border-bottom: 1px solid var(--c-line);
+}
+
+.faq_question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 26px 0;
+    font-family: var(--font-brand);
+    font-weight: 700;
+    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+    line-height: 1.25;
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.3s;
+
+    &::-webkit-details-marker { display: none; }
+
+    &:hover { color: var(--brand); }
+}
+
+// Plus, das zum Minus wird – der Kreis füllt sich dabei mit dem Verlauf
+.faq_icon {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--c-line);
+    transition: border-color 0.4s, color 0.4s;
+
+    // Verlaufskreis
+    &::before {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border-radius: 50%;
+        background: var(--brand-gradient);
+        transform: scale(0);
+        transition: transform 0.5s var(--ease-out);
+    }
+
+    // Plus aus zwei Balken; der senkrechte schrumpft beim Öffnen
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat,
+            linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat;
+        transition: background-size 0.4s var(--ease-out);
+    }
+
+    .faq_question:hover &,
+    .faq_item[open]:not(.is-closing) & {
+        border-color: transparent;
+        color: var(--c-white);
+
+        &::before { transform: scale(1); }
+    }
+
+    .faq_item[open]:not(.is-closing) &::after {
+        background-size: 14px 2px, 2px 0;
+    }
+}
+
+.faq_answer {
+    overflow: hidden;
+}
+
+.faq_answer_inner {
+    max-width: 62ch;
+    padding: 0 68px 28px 0;
+    color: var(--c-ink-soft);
+
+    @include media(max-medium) { padding-right: 0; }
+}

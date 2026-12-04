@@ -14,6 +14,32 @@ with Vite, SCSS and more
 
 With DDEV, `ddev start` runs `yarn`, `yarn build`, `composer install` and `sake dev/build` automatically.
 
+## Creative Lighthouse: Struktur
+
+```
+/              LandingPage  – Auswahl zwischen den Bereichen
+/collective    AreaPage (Theme "collective") → Unterseiten erben Farben, Logo und Menü
+/verein        AreaPage (Theme "verein")
+```
+
+- Grundstruktur mit Beispielinhalten anlegen: `ddev exec sake tasks:setup-areas` (`--reset` legt sie neu an, nur für die Entwicklung)
+- Der Umschalter in der Menüleiste verlinkt auf die gleichnamige Seite im anderen Bereich (z. B. `/collective/team` → `/verein/team`), sonst auf die Bereichs-Startseite.
+- Jeder Elemental-Block hat den Tab **Gestaltung**: Hintergrund, Scroll-Animation, Partikel.
+
+### Frontend (`app/client/src`)
+- `js/core/` – globale Effekte über data-Attribute: `data-animate`, `data-reveal`, `data-split`, `data-parallax`, `data-float`, `data-magnetic`, `data-tilt`
+- `js/modules/` – Komponenten, die per `data-module="name"` nur bei Bedarf geladen werden (z. B. `particles`)
+- Animationen: [Motion](https://motion.dev), Smooth Scroll: [Lenis](https://lenis.darkroom.engineering), Seitenwechsel: Cross-Document View Transitions
+- `prefers-reduced-motion` wird überall respektiert
+
+### Seitenwechsel (View Transitions)
+
+Logik in `app/templates/Includes/ViewTransitionScript.ss`, Animationen in `app/client/src/scss/motion.scss`.
+
+- Menüleiste, Logo, Umschalter und der aktive Menü-Unterstrich bleiben stehen bzw. gleiten an ihre neue Position, der Inhalt gleitet hinein (zurück: umgekehrt).
+- Bereichswechsel über den Umschalter: Kreis aus dem Klickpunkt, Logo morpht (Strahlen ↔ Kreise).
+- „Karte wird zur Seite“: `data-vt-morph` an eine Karte, die einen Link enthält (oder selbst ein Link ist), `data-vt-morph-target` an das Element der Zielseite (der erste Hero hat es schon). Funktioniert vor und zurück. Genutzt von den Portalen der Landingpage und Teaser-Karten mit Button, gedacht auch fürs Portfolio.
+
 ## Build
 Run `yarn build` to build the project. The build artifacts will be stored in the `dist/` directory.
 

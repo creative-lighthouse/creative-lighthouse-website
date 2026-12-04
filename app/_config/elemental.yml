@@ -6,3 +6,12 @@ Page:
     - DNADesign\Elemental\Extensions\ElementalPageExtension
   disallowed_elements:
     - DNADesign\Elemental\Models\ElementContent
+
+DNADesign\Elemental\Models\BaseElement:
+  extensions:
+    - App\Extensions\ElementMotionExtension
+
+# Feste Layouts ohne Blöcke
+DNADesign\Elemental\Extensions\ElementalPageExtension:
+  ignored_classes:
+    - App\Pages\LegalPage

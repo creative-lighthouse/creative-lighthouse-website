@@ -1,0 +1,140 @@
+@use "../variables" as *;
+
+// ---------------------------------------------------------------------------
+// Text
+// ---------------------------------------------------------------------------
+.section--text {
+    .text_content {
+        font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+        color: var(--c-ink-soft);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Text + Bild
+// ---------------------------------------------------------------------------
+.section--textimage {
+    .section_content {
+        display: grid;
+        gap: clamp(32px, 6vw, 96px);
+        align-items: center;
+
+        @include media(desktop) {
+            grid-template-columns: var(--img-col, 1fr) 1fr;
+        }
+    }
+
+    &.image--30 { --img-col: 0.45fr; }
+    &.image--40 { --img-col: 0.7fr; }
+    &.image--60 { --img-col: 1.5fr; }
+    &.image--70 { --img-col: 2.3fr; }
+
+    @include media(desktop) {
+        &.image--right {
+            .section_content { grid-template-columns: 1fr var(--img-col, 1fr); }
+            .textimage_media { order: 2; }
+        }
+    }
+}
+
+.textimage_frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background: var(--brand-gradient);
+}
+
+.textimage_image {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    top: -10%;
+    height: 120%;
+    object-fit: cover;
+}
+
+// Platzhalter ohne Bild: animierter Verlauf mit Leuchtturm-Mark
+.textimage_placeholder {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), transparent 40%),
+        var(--brand-gradient);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 30%;
+        background: rgba(255, 255, 255, 0.9);
+        mask: url("@/images/cl-mark.svg") center / contain no-repeat;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Teaser
+// ---------------------------------------------------------------------------
+.teaser_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: clamp(16px, 2vw, 28px);
+}
+
+.teaser_card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-m);
+    background: var(--c-surface);
+    overflow: hidden;
+    box-shadow: 0 1px 0 var(--c-line);
+    transition: box-shadow 0.5s var(--ease-out);
+    transform-style: preserve-3d;
+
+    &:hover {
+        box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--brand) 45%, transparent);
+    }
+
+    .section-style--dark &,
+    .section-style--brand & {
+        color: var(--c-ink);
+    }
+}
+
+.teaser_media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--brand-gradient);
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.8s var(--ease-out);
+    }
+
+    .teaser_card:hover & img { transform: scale(1.06); }
+}
+
+.teaser_number {
+    position: absolute;
+    left: 24px;
+    bottom: 12px;
+    font-family: var(--font-brand);
+    font-weight: 800;
+    font-size: 5rem;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.9);
+    transition: transform 0.6s var(--ease-out);
+
+    .teaser_card:hover & { transform: translateY(-8px); }
+}
+
+.teaser_body {
+    padding: 24px 24px 28px;
+
+    .typography { color: var(--c-ink-soft); }
+}
+
+.teaser_title { margin-bottom: 0.5em; }
