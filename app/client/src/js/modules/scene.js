@@ -11,6 +11,8 @@ import { prefersReducedMotion } from '../core/env.js';
  * Auf breiteren Flächen darf oben höchstens MAX_CUT_TOP abgeschnitten werden – danach wächst die Insel nicht
  * weiter, sondern Himmel, Wasser und Sand setzen sich zu den Seiten fort (LighthouseScene.ss). Dazu wird die
  * viewBox passend zur Fläche gesetzt (unten bündig, waagerecht mittig).
+ * Den ersten Ausschnitt setzt schon ein Inline-Skript in LighthouseScene.ss (kein Sprung beim Laden) –
+ * Rechnung und Konstanten dort gleich halten. Hier wird nur bei Größenänderungen nachgeführt.
  */
 const VIEW_W = 8000;
 const VIEW_H = 4500;

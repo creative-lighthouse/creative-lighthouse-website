@@ -74,3 +74,13 @@
 </g><%-- Sand endlos: gespiegelt an den Rändern (nahtlos) --%><use href="#scene-front-$ID" transform="scale(-1 1)"/><use href="#scene-front-$ID" transform="translate(16000 0) scale(-1 1)"/><use href="#scene-front-$ID" transform="translate(-16000 0)"/><use href="#scene-front-$ID" transform="translate(16000 0)"/><use href="#scene-front-$ID" transform="translate(-16000 0) scale(-1 1)"/><use href="#scene-front-$ID" transform="translate(32000 0) scale(-1 1)"/></g>
 <g class="scene_layer scene_layer--beams" mask="url(#scene-beam-front-mask-$ID)"><%-- vorderer Lichtkegel: 3× so lang (gleiche Kanten), läuft nach links weich aus --%><path class="scene_beam scene_beam--front" d="M-5468.5,-3261L2066.9,984L2064.3,1125.9L-5645.1,6375Z" fill="url(#scene-beam-$ID)"/></g>
 </svg>
+<%-- Ausschnitt sofort setzen, bevor die Seite zum ersten Mal gezeichnet wird (gleiche Rechnung wie js/modules/scene.js).
+     Sonst zeigt das erste Bild auf Ultrawide-Bildschirmen kurz eine größere Insel und springt dann um –
+     beim Bereichswechsel sichtbar als Flackern im Kreis-Übergang. --%>
+<script>(function (el) {
+    var b = el.getBoundingClientRect(), W = 8000, H = 4500, CUT = 300;
+    if (!b.width || !b.height) return;
+    var s = Math.max(b.height / H, Math.min(b.width / W, b.height / (H - CUT)));
+    var w = b.width / s, h = b.height / s;
+    el.setAttribute('viewBox', Math.round(W / 2 - w / 2) + ' ' + Math.round(H - h) + ' ' + Math.round(w) + ' ' + Math.round(h));
+})(document.currentScript.previousElementSibling);</script>
