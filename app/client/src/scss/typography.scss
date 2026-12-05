@@ -87,7 +87,10 @@ a {
 // Wort-für-Wort-Animation (siehe js/core/split-text.js)
 .word {
     display: inline-block;
-    overflow: hidden;
+    // Nur oben/unten abschneiden (die Wörter gleiten senkrecht herein) – seitlich nicht, sonst kappt der
+    // negative Buchstabenabstand großer Überschriften den letzten Buchstaben („Über uns“ → „s“).
+    // (overflow: clip ab Safari 16 / Chrome 90 – ältere zeigen die Wörter einfach ohne Maske)
+    overflow: visible clip;
     vertical-align: top;
     // etwas Luft, damit Umlaute/Akzente (Ü, É) und Unterlängen nicht abgeschnitten werden –
     // der negative Margin gleicht das aus, die Zeilenhöhe bleibt gleich
